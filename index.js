@@ -75,6 +75,7 @@ import {
   subscriptionSummary,
   unitSelected,
 } from './lib/subscriptions.js'
+import { renderLectureDocument } from './lib/lecture-pdf.js'
 import { parseQuizReviewUrl, quizReviewUrl, renderQuizReviewDocument } from './lib/review-pdf.js'
 
 export const inject = ['webServer', 'credentials']
@@ -472,6 +473,7 @@ export function createService({
   let state = cleanState(settingsFile, newId)
   const syncIntervalMinutesNow = () => normalizePreferences(state.preferences).syncIntervalMinutes || DEFAULT_SYNC_MINUTES
   const syncIntervalMsNow = () => syncIntervalMinutesNow() * 60 * 1000
+  let exportingLecture = false
   let writeTail = Promise.resolve()
   let downloadTail = Promise.resolve()
   let coursesCache = { owner: '', at: 0, courses: [] }
@@ -2554,7 +2556,7 @@ export function createService({
     if (intent === '') throw new HttpError(400, engine === 'dsh' ? '没有可交给 DSH 直讲的资料。' : '没有可交给 Vibe Study 的资料。')
     let result
     try {
-      result = engine === 'dsh' ? await nativePromptBridge(sessionId, intent) : await learningBridge(sessionId, intent)
+      result = engine === 'dsh' ? await nativePromptBridge(sessionId, intent, 'lecture') : await learningBridge(sessionId, intent)
     } catch (error) {
       throw new HttpError(500, engine === 'dsh'
         ? 'DSH 原生讲义请求失败：' + publicMessage(error, '当前对话可能正忙，请稍后重试。')
@@ -2953,6 +2955,32 @@ export function createService({
       requireMethod(req, ['POST'])
       return jsonResponse(res, 200, await startSubscriptionStudy(await readJson(req, MAX_BODY_BYTES)))
     }
+    if (pathname === API_PREFIX + '/lecture/export-pdf') {
+      requireMethod(req, ['POST'])
+      await requireSession()
+      const { text } = (await readJson(req, MAX_BODY_BYTES)) || {}
+      const html = renderLectureDocument(text)
+      if (exportingLecture) throw new HttpError(409, '正在导出另一份讲义，请稍后重试。')
+      exportingLecture = true
+      let directory
+      try {
+        const root = downloadRoot()
+        await mkdir(root, { recursive: true })
+        // A newly created private directory: no caller-selected filename,
+        // existing symlink, or concurrent export can replace an older PDF.
+        directory = await mkdtemp(join(await realpath(root), 'GTIIT-lecture-'))
+        const path = join(directory, '讲义.pdf')
+        await printPdf(html, path)
+        const info = await stat(path)
+        if (!info.isFile() || info.size < 500) throw new Error('未生成有效的 PDF 文件。')
+        return jsonResponse(res, 200, { ok: true, path, bytes: info.size })
+      } catch (error) {
+        if (directory) await rm(directory, { recursive: true, force: true }).catch(() => {})
+        throw new HttpError(500, '讲义 PDF 未保存：' + publicMessage(error, '请检查下载目录权限和本机 PDF 打印浏览器。'))
+      } finally {
+        exportingLecture = false
+      }
+    }
     if (pathname === API_PREFIX + '/lecture/start') {
       requireMethod(req, ['POST'])
       const body = await readJson(req, MAX_BODY_BYTES)
@@ -3098,10 +3126,12 @@ export function apply(ctx, config = {}) {
   })
   ctx.inject(['sessionController'], (scope) => {
     const controller = scope.sessionController
-    service.setNativePromptBridge(async (sessionId, intent) => {
+    service.setNativePromptBridge(async (sessionId, intent, purpose) => {
       if (!controller || typeof controller.prompt !== 'function') return { ok: false, reason: 'prompt-unavailable' }
       const response = await controller.prompt({
-        requestId: randomUUID(),
+        // DSH persists the caller's requestId as user/message.source.rpcId.
+        // The shared mistake-review path must never create a lecture action.
+        requestId: purpose === 'lecture' ? 'gtiit-lecture:' + randomUUID() : randomUUID(),
         sessionId,
         mode: 'queue',
         content: [{ type: 'text', text: intent }],
