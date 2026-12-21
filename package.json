@@ -1,7 +1,7 @@
 {
   "name": "dsh-gtiit-moodle",
-  "version": "1.1.0",
-  "description": "GTIIT Moodle for DeepSeek Harness: a local-first study workstation combining student-portal insights, deadline tracking, curated Moodle materials, evidence-based mistake review, DSH-powered Outlook briefings, and AI learning handoff.",
+  "version": "1.2.0",
+  "description": "GTIIT Moodle for DeepSeek Harness: a macOS-compatible, local-first study workstation with student-portal insights, deadline tracking, curated Moodle materials, evidence-based mistake review, Windows-only Outlook briefings, and AI learning handoff.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -23,6 +23,7 @@
   "files": [
     "index.js",
     "client.js",
+    "install.mjs",
     "lib",
     "scripts",
     "cordis.patch.yml",
@@ -33,8 +34,8 @@
   "scripts": {
     "prepack": "node scripts/check-powershell-encoding.mjs --fix",
     "fix:ps1-encoding": "node scripts/check-powershell-encoding.mjs --fix",
-    "test": "node scripts/check-powershell-encoding.mjs && node test/logic.test.mjs && node test/downloads.test.mjs && node test/portal.test.mjs && node test/portal-session.test.mjs && node test/outlook-local.test.mjs && node test/mail-digest.test.mjs && node test/mail-ai.test.mjs && node test/mail-host.test.mjs",
-    "check": "node scripts/check-powershell-encoding.mjs && node --check index.js && node --check client.js && node --check lib/portal-session.js && node --check lib/outlook-local.js && node --check lib/mail-digest.js && node --check lib/mail-ai.js"
+    "test": "node scripts/check-powershell-encoding.mjs && node test/logic.test.mjs && node test/macos.test.mjs && node test/downloads.test.mjs && node test/portal.test.mjs && node test/portal-session.test.mjs && node test/outlook-local.test.mjs && node test/mail-digest.test.mjs && node test/mail-ai.test.mjs && node test/mail-host.test.mjs",
+    "check": "node scripts/check-powershell-encoding.mjs && node --check index.js && node --check client.js && node --check install.mjs && node --check lib/portal-session.js && node --check lib/outlook-local.js && node --check lib/mail-digest.js && node --check lib/mail-ai.js"
   },
   "dsh": {
     "bundle": {

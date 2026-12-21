@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createWriteStream } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, lstat, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
+import { dirname, extname, isAbsolute, join, posix, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -348,18 +348,63 @@ function launchTarget(target) {
   })
 }
 
-function localPdfBrowser() {
-  const configured = process.env.GTIIT_PDF_BROWSER || ''
-  const candidates = [configured]
-  if (process.platform === 'win32') {
+/**
+ * Return Chromium-compatible browser candidates in preference order.
+ * No candidate is probed here; callers decide whether it exists. This keeps
+ * the platform selection testable on any build machine.
+ */
+export function pdfBrowserCandidates({ platform = process.platform, env = process.env, home = homedir() } = {}) {
+  const safeEnv = env && typeof env === 'object' ? env : {}
+  const candidates = [String(safeEnv.GTIIT_PDF_BROWSER || '').trim()]
+  if (platform === 'win32') {
     candidates.push(
-      join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-      join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-      join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(safeEnv['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(safeEnv.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(safeEnv.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(safeEnv.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
     )
+  } else if (platform === 'darwin') {
+    const applications = [posix.join(String(home || '/Users'), 'Applications'), '/Applications']
+    const bundles = [
+      ['Google Chrome.app', 'Contents/MacOS/Google Chrome'],
+      ['Microsoft Edge.app', 'Contents/MacOS/Microsoft Edge'],
+      ['Chromium.app', 'Contents/MacOS/Chromium'],
+      ['Brave Browser.app', 'Contents/MacOS/Brave Browser'],
+    ]
+    for (const [bundle, executable] of bundles) {
+      for (const directory of applications) candidates.push(posix.join(directory, bundle, executable))
+    }
   }
-  return candidates.find((candidate) => candidate && existsSync(candidate)) || ''
+  return Array.from(new Set(candidates.filter(Boolean)))
+}
+
+function localPdfBrowser() {
+  return pdfBrowserCandidates().find((candidate) => existsSync(candidate)) || ''
+}
+
+/**
+ * Host capabilities used by the client to hide Windows-only surfaces on macOS
+ * and to explain missing PDF tooling instead of failing with an opaque error.
+ */
+export function runtimeCapabilities({ platform = process.platform, env = process.env, home = homedir(), exists = existsSync } = {}) {
+  let pdfBrowser = ''
+  for (const candidate of pdfBrowserCandidates({ platform, env, home })) {
+    try {
+      if (exists(candidate)) {
+        pdfBrowser = candidate.split(/[\\/]/).pop() || candidate
+        break
+      }
+    } catch {
+      // An unreadable candidate is simply not usable.
+    }
+  }
+  return {
+    platform,
+    isMac: platform === 'darwin',
+    mailSupported: platform === 'win32',
+    pdfExportSupported: pdfBrowser !== '',
+    pdfBrowser,
+  }
 }
 
 /**
@@ -368,7 +413,7 @@ function localPdfBrowser() {
  */
 export async function printHtmlToPdf(html, outputFile, options = {}) {
   const browser = options.browser || localPdfBrowser()
-  if (!browser) throw new Error('未找到可用于导出 PDF 的 Microsoft Edge 或 Google Chrome。')
+  if (!browser) throw new Error('未找到可用于导出 PDF 的 Chrome、Edge 或 Chromium。macOS 可设置环境变量 GTIIT_PDF_BROWSER 为 Chrome 可执行文件的完整路径后重试。')
   const temporary = await mkdtemp(join(tmpdir(), 'dsh-gtiit-review-'))
   const input = join(temporary, 'review.html')
   try {
@@ -604,6 +649,7 @@ export function createService({
     const base = {
       loggedIn: false,
       autoLogin: false,
+      runtime: runtimeCapabilities(),
       siteUrl,
       downloadDir: downloadRoot(),
       defaultDir,
@@ -2042,7 +2088,7 @@ export function createService({
       OUTLOOK_TIMEOUT: '读取本机 Outlook 超时，请稍后重试。',
       OUTLOOK_PARSE: '本机 Outlook 返回的邮件列表格式无法识别，未生成摘要。',
       OUTLOOK_READ_FAILED: '本机 Outlook 邮件列表读取失败，未生成摘要。',
-      UNSUPPORTED_PLATFORM: '本机 Outlook 只读摘要目前仅支持 Windows 新版 Outlook。',
+      UNSUPPORTED_PLATFORM: '本机 Outlook 只读摘要目前仅支持 Windows；macOS 上的其他 GTIIT Moodle 功能仍可正常使用。',
     }
     return messages[error && error.code] || '读取本机 Outlook 失败，未生成摘要。请确认新版 Outlook 已打开邮件列表后重试。'
   }
@@ -2070,6 +2116,7 @@ export function createService({
       settings,
       analysis: normalizeMailAnalysisSettings(state.mail.analysis),
       hasAiKey: mailAiKeyCache !== '',
+      supported: process.platform === 'win32',
       dshModelBridgeAvailable: Boolean(mailModelBridge && typeof mailModelBridge.stream === 'function'),
       running: activeMailRun !== null,
       lastSlot: state.mail.lastSlot,
@@ -2113,6 +2160,11 @@ export function createService({
    */
   async function runMailDigest({ automatic = false, sessionId = '', range = null } = {}) {
     if (activeMailRun) return activeMailRun
+    if (process.platform !== 'win32') {
+      const message = '本机 Outlook 只读摘要目前仅支持 Windows；macOS 上的其他 GTIIT Moodle 功能仍可正常使用。'
+      await commitState((latest) => ({ mail: { ...latest.mail, lastAttemptAt: Math.floor(nowMs() / 1000), lastError: message } }))
+      throw new HttpError(400, message)
+    }
     const started = nowMs()
     const task = (async () => {
       const settings = normalizeMailDigestSettings(state.mail.settings)
@@ -2261,7 +2313,7 @@ export function createService({
   }
 
   function startMailScheduler(initialDelay = 5000) {
-    if (mailTimer) return
+    if (mailTimer || process.platform !== 'win32') return
     let stopped = false
     let interval = null
     const tick = async () => {

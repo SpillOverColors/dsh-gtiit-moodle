@@ -941,15 +941,17 @@ test('v0.9.4 puts subscription overview below attendance/DDL and exposes durable
   assert.match(dashboard, /className: 'dsh-gtiit-dash-grid-2' \}, attendanceCard, deadlineCard\),\s+subscriptionSummaryCard/)
 })
 
-test('v1.1.0 release metadata, durable subscription docs and introduction are complete', () => {
+test('v1.2.0 release metadata, durable subscription and macOS docs are complete', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(manifest.version, '1.1.0')
+  assert.equal(manifest.version, '1.2.0')
   assert.ok(manifest.files.includes('INTRODUCTION.md'))
+  assert.ok(manifest.files.includes('install.mjs'))
+  assert.match(manifest.description, /macOS-compatible/i)
   assert.match(manifest.description, /study workstation/i)
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
   const intro = readFileSync(new URL('../INTRODUCTION.md', import.meta.url), 'utf8')
   for (const doc of [readme, intro]) {
-    assert.match(doc, /v1\.1\.0/)
+    assert.match(doc, /v1\.2\.0/)
     for (const feature of ['离线快照', '出勤', '.ics', '订阅', '下载库', '错题复习', 'Review PDF', 'Vibe Study', 'Outlook', 'DSH']) {
       assert.ok(doc.includes(feature), 'rewritten introduction missing feature: ' + feature)
     }
@@ -963,4 +965,6 @@ test('v1.1.0 release metadata, durable subscription docs and introduction are co
   assert.match(intro, /不宣称写入 Microsoft To Do/)
   assert.match(readme, /自动同步固定开启/)
   assert.match(readme, /不会擅自按教授.*格式或文件类型筛选/)
+  assert.match(readme, /macOS/)
+  assert.match(intro, /macOS/)
 })

@@ -959,6 +959,7 @@ window.__ModuleLoader__.load({
     function SchoolPanel() {
       const [phase, setPhase] = React.useState('loading');
       const [profile, setProfile] = React.useState(null);
+      const [runtime, setRuntime] = React.useState({ platform: '', isMac: false, mailSupported: true, pdfExportSupported: true, pdfBrowser: '' });
       const [courses, setCourses] = React.useState([]);
       const [form, setForm] = React.useState({ username: '', password: '', remember: true });
       const [busy, setBusy] = React.useState(false);
@@ -1034,6 +1035,7 @@ window.__ModuleLoader__.load({
         try {
           const status = await callApi('/status');
           if (status && status.warning) setNotice(String(status.warning));
+          if (status && status.runtime) setRuntime(Object.assign({ platform: '', isMac: false, mailSupported: true, pdfExportSupported: true, pdfBrowser: '' }, status.runtime));
           if (!status || status.loggedIn !== true) {
             setPhase('login');
             return;
@@ -2200,9 +2202,9 @@ window.__ModuleLoader__.load({
       }, [phase, tab, learningPane, analytics.status, loadAnalytics]);
 
       React.useEffect(() => {
-        if (phase !== 'ready' || tab !== 'mail' || mail.status !== 'idle') return;
+        if (phase !== 'ready' || tab !== 'mail' || mail.status !== 'idle' || runtime.mailSupported === false) return;
         loadMail();
-      }, [phase, tab, mail.status, loadMail]);
+      }, [phase, tab, mail.status, loadMail, runtime.mailSupported]);
 
       React.useEffect(() => {
         if (tab === 'library' && library.status === 'idle') loadLibrary();
@@ -4337,12 +4339,12 @@ window.__ModuleLoader__.load({
               { id: 'overview', label: '总览' },
               { id: 'schedule', label: '日程', count: urgentReminderCount },
               { id: 'learning', label: '学习', count: newLearningCount },
-              { id: 'mail', label: '邮件' },
+              { id: 'mail', label: '邮件', windowsOnly: true },
               { id: 'scheduling', label: '排课' },
               { id: 'subscriptions', label: '订阅', count: subscriptionCount },
               { id: 'library', label: '下载库' },
               { id: 'settings', label: '设置' },
-            ].filter(Boolean).map((entry) => h('button', {
+            ].filter(Boolean).filter((entry) => !entry.windowsOnly || runtime.mailSupported !== false).map((entry) => h('button', {
               key: entry.id,
               className: 'dsh-gtiit-tab' + (tab === entry.id ? ' is-active' : ''),
               type: 'button',
@@ -4497,7 +4499,14 @@ window.__ModuleLoader__.load({
               }, settingsBusy ? '保存中…' : '保存设置'),
             ),
           ),
-          renderMailScheduleSettings(),
+          runtime.mailSupported === false ? h('div', { className: 'dsh-gtiit-setting' },
+            h('div', { className: 'dsh-gtiit-setting-label' }, 'macOS 兼容模式'),
+            h('div', { className: 'dsh-gtiit-hint' },
+              '本机 Outlook 邮件摘要仅支持 Windows，因此已在 macOS 隐藏邮件入口；Moodle、DDL、学情分析、下载、错题复习等核心功能仍可使用。'),
+            runtime.pdfExportSupported === false ? h('div', { className: 'dsh-gtiit-hint' },
+              '未检测到 Chrome、Edge、Chromium 或 Brave。网页作业 Review 的 PDF 生成需要其中之一；安装浏览器后重启 DSH，或设置环境变量 GTIIT_PDF_BROWSER 指向浏览器可执行文件的完整路径。') : h('div', { className: 'dsh-gtiit-hint' },
+              '已检测到可用于生成本地 Review PDF 的浏览器：' + String(runtime.pdfBrowser || 'Chromium')),
+          ) : renderMailScheduleSettings(),
           h('div', { className: 'dsh-gtiit-setting' },
             h('div', { className: 'dsh-gtiit-setting-label' }, '门户概览本地快照'),
             h('div', { className: 'dsh-gtiit-hint' },
