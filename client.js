@@ -444,6 +444,81 @@ window.__ModuleLoader__.load({
       return data || {};
     }
 
+    function LecturePdfButton({ text, openFile }) {
+      const [busy, setBusy] = React.useState(false);
+      const [result, setResult] = React.useState(null);
+      const [error, setError] = React.useState('');
+      const save = async () => {
+        if (busy || !text.trim()) return;
+        setBusy(true);
+        setResult(null);
+        setError('');
+        try {
+          const pdf = await callApi('/lecture/export-pdf', { text });
+          setResult({ source: text, path: pdf.path });
+        } catch (failure) {
+          setError(failure.message || '讲义 PDF 未保存，请重试。');
+        } finally { setBusy(false); }
+      };
+      const style = { border: '1px solid var(--dsw-alias-border-l1, currentColor)', borderRadius: 8,
+        color: 'inherit', background: 'transparent', padding: '5px 12px', cursor: 'pointer', font: 'inherit' };
+      return h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: '10px 0', fontSize: 13 } },
+        h('button', { type: 'button', style, disabled: busy || !text.trim(), onClick: save },
+          busy ? '正在导出…' : '导出讲义 PDF'),
+        result && result.source === text ? h('span', { role: 'status', title: result.path, style: { overflowWrap: 'anywhere' } },
+          typeof openFile === 'function'
+            ? h('button', { type: 'button', style, onClick: () => openFile(result.path) }, '打开 PDF')
+            : '已保存：' + result.path) : null,
+        error ? h('span', { role: 'alert' }, ' ' + error) : null);
+    }
+
+    // DSH ui-chat declares useChat in SessionStandardProps. The slot renderer
+    // supplies it separately from TurnTailOwnerProps (turn, seq, openFile).
+    // Mount a separate hook consumer only when the host provides that binding.
+    function LectureTurnExport(props) {
+      const { turn, seq } = props;
+      const tail = turn?.data?.get?.('turn-tail');
+      if (typeof props.useChat !== 'function' || turn?.status !== 'closed' ||
+          turn.end?.data?.reason?.kind !== 'completed' || tail?.branchUnavailable !== false ||
+          tail.turn !== turn.turn || tail.seq !== turn.end.seq) return null;
+      const answer = tail.closing;
+      if (!answer?.finalNode?.messageId || answer.finalNode.seq !== seq || !Array.isArray(answer.blocks)) return null;
+      return h(LectureReply, { ...props, answer, key: answer.finalNode.messageId });
+    }
+
+    function LectureReply({ turn, seq, openFile, useChat, answer }) {
+      const lecture = useChat(snapshot => {
+        const keys = snapshot?.locations?.getTurn?.(turn.turn);
+        if (!keys || !snapshot.nodes?.get) return false;
+        let found = false;
+        for (const key of keys) {
+          const node = snapshot.nodes.get(key);
+          if (!node) return false;
+          if (node.kind === 'turn-tail' || node.kind === 'turn-process') continue;
+          if (node.anchorSeq > seq || node.kind === 'steering') return false;
+          if (node.kind !== 'user') continue;
+          const source = node.data?.source;
+          // Reject mixed/queued prompts. Never classify a turn by user text.
+          if (found || source?.kind !== 'user' || typeof source.rpcId !== 'string' ||
+              !/^gtiit-lecture:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(source.rpcId)) return false;
+          found = true;
+        }
+        return found;
+      });
+      if (!lecture) return null;
+      const text = answer.blocks.filter(b => b.kind === 'text' && typeof b.text === 'string').map(b => b.text).join('');
+      return text.trim() ? h(LecturePdfButton, { text, openFile }) : null;
+    }
+
+    function ManualLectureExport() {
+      const [text, setText] = React.useState('');
+      return h('details', null,
+        h('summary', null, '从已有讲义正文导出 PDF'),
+        h('label', null, '粘贴要导出的讲义正文（仅在本机处理）',
+          h('textarea', { value: text, rows: 6, style: { width: '100%' }, onChange: e => setText(e.target.value) })),
+        h(LecturePdfButton, { text }));
+    }
+
     function formatSize(bytes) {
       const value = Number(bytes);
       if (!Number.isFinite(value) || value <= 0) return '';
@@ -1837,7 +1912,7 @@ window.__ModuleLoader__.load({
         setStudyBusy('study:selection');
         setNotice('');
         try {
-          const sessionId = await openNewDshConversation();
+          const sessionId = await openNewDshConversation('lecture');
           const result = await callApi('/lecture/start', {
             sessionId, engine: 'dsh', language: preferences.lectureLanguage || 'bilingual',
             items: items.map((item) => ({ unitId: item.unitId, url: item.url })),
@@ -4276,7 +4351,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-gtiit-muted', style: { marginTop: '4px' } },
               '已学习 ' + (summary.studiedDownloads || 0) + ' 个文件 · 待学习 ' + (summary.unstudiedDownloads || 0) + ' 个文件 · 待学习资料组 ' + (summary.pendingUnits || 0) + ' 个'),
             h('div', { className: 'dsh-gtiit-hint' },
-              '勾选本次想学的已下载文件，再点“用已勾选的资料开始学习”交给 Vibe Study（' + languageLabel(preferences.studyLanguage || 'english') + '）；或点“创建讲义”让 DSH 生成课程讲义（' + languageLabel(preferences.lectureLanguage || 'bilingual') + '）。点击文件名会先把该文件保存到本地，再用系统默认程序打开；只会把勾选的本地文件路径交给所选学习引擎。语言可在“设置”中修改，两者默认依次为 English / 中英双语。'),
+              '勾选本次想学的已下载文件，再点“用已勾选的资料开始学习”交给 Vibe Study（' + languageLabel(preferences.studyLanguage || 'english') + '）；或点“创建讲义”让 DSH 生成课程讲义（' + languageLabel(preferences.lectureLanguage || 'bilingual') + '）。讲义生成完后，在该回复下点「导出讲义 PDF」。旧版 DSH 可在本页下方粘贴正文导出。点击文件名会先把该文件保存到本地，再用系统默认程序打开；只会把勾选的本地文件路径交给所选学习引擎。语言可在“设置”中修改，两者默认依次为 English / 中英双语。'),
             h('div', { className: 'dsh-gtiit-row', style: { marginTop: '10px' } },
               h('button', {
                 className: 'dsh-gtiit-btn dsh-gtiit-btn-quiet',
@@ -4371,6 +4446,7 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'dsh-gtiit-subtab-body', role: 'tabpanel' },
           learningPane === 'mistakes' ? renderMistakes() : renderLearning(),
+          h(ManualLectureExport),
         ),
       );
 
@@ -5040,9 +5116,22 @@ window.__ModuleLoader__.load({
             // The current session may not be available yet; retry when the user clicks.
           }
           getDshSessionId = () => currentSessionId() || lastSessionId;
-          openNewDshConversation = async () => {
-            if (typeof scope.uiWorkspace.startSession !== 'function') throw new Error('DSH 没有提供新建对话接口');
+          openNewDshConversation = async (purpose) => {
             const previous = currentSessionId() || lastSessionId;
+            // DSH may reuse the current blank. The navigation callback identifies
+            // the accepted session even when the selection key does not change.
+            if (purpose === 'lecture' && typeof scope.uiWorkspace.openWorkspace === 'function') {
+              const items = scope.get?.('workspaces')?.list?.getSnapshot()?.items || [];
+              const workspace = items.find(item => item.sessionIds.includes(previous)) ||
+                (items.length === 1 ? items[0] : null);
+              if (workspace) {
+                let accepted;
+                await scope.uiWorkspace.openWorkspace(workspace.workspaceId, id => { accepted = id; });
+                if (!accepted) throw new Error('新对话未打开，请重新选择工作区后重试。');
+                return accepted;
+              }
+            }
+            if (typeof scope.uiWorkspace.startSession !== 'function') throw new Error('DSH 没有提供新建对话接口');
             scope.uiWorkspace.startSession(undefined, {});
             for (let attempt = 0; attempt < 80; attempt += 1) {
               await new Promise((resolve) => setTimeout(resolve, 100));
@@ -5102,7 +5191,13 @@ window.__ModuleLoader__.load({
             if (openDshPortalBrowser === opener) openDshPortalBrowser = null;
           });
         });
+ feat/lecture-pdf-export
+        ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+          name: 'conversation.chat.turnTail', id: 'gtiit-lecture-pdf', order: 90,
+        }, LectureTurnExport));
+
         ctx.effect(() => () => resetWebwork(0));
+ main
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: 'gtiit',
