@@ -1,0 +1,11 @@
+# Local private state and runtime data — never publish
+gtiit-settings.json
+gtiit-settings*.json
+*.bak.json
+.tmp-*
+*.log
+node_modules/
+
+# OS / editor files
+.DS_Store
+Thumbs.db

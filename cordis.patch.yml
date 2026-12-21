@@ -1,0 +1,12 @@
+# Bundle patch layer: this row mounts index.js as the Host half. The
+# `dsh.client` declaration in package.json makes the Web/Desktop app load
+# client.js as the browser half.
+- insert:
+    - id: dsh-gtiit-moodle
+      name: 'dsh-gtiit-moodle'
+      config:
+        siteUrl: 'https://moodle.gtiit.edu.cn/moodle'
+        # Hours to cache the auto-detected schedule before scanning Moodle
+        # again. The refresh button bypasses this cache. Invalid values fall
+        # back to 24 hours.
+        scanIntervalHours: 24

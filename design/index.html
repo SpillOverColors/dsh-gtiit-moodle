@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<meta name="dsh-design" content="dshplugin 1280x800">
+<meta name="dsh-states" content="courses:课程,subscriptions:订阅,learning:学习,analytics:学情">
+<title>GTIIT 学业航行台 · DSH 插件设计工作台</title>
+<link rel="stylesheet" href="dsh-shell.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="dsh-app" data-frame="dsh/view">
+  <aside class="dsh-side">
+    <div class="dsh-brand"><div class="dsh-logo">deepseek<span class="dsh-logo-tag">HARNESS</span></div><div class="dsh-iconbtn"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></div></div>
+    <div class="dsh-new"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>新会话</div>
+    <nav class="dsh-nav">
+      <div class="dsh-row"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l3 3-3 3-3-3zM18.5 9l3 3-3 3-3-3zM5.5 9l3 3-3 3-3-3zM12 15.5l3 3-3 3-3-3z"/></svg>插件</div>
+      <div class="dsh-row"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>自动化任务</div>
+      <div class="dsh-row"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="3"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>更多</div>
+    </nav>
+    <div class="dsh-sec">工作区<div class="dsh-sec-acts"><div class="dsh-iconbtn"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><div class="dsh-iconbtn"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></div><div class="dsh-iconbtn"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></div></div></div>
+    <div class="dsh-row"><span class="dsh-folder"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>我的项目</div>
+    <div class="dsh-sess on">GTIIT Moodle<span class="dsh-time">刚刚</span></div>
+    <div class="dsh-sess">整理会议记录</div>
+    <div class="dsh-sess">我的项目</div>
+    <div class="dsh-acct"><div class="dsh-avatar">我</div>我的账号</div>
+  </aside>
+  <main class="dsh-main">
+    <header class="dsh-head">
+      <div class="dsh-crumbs">GTIIT Moodle<span class="dsh-mode">标准模式<svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+      <div class="dsh-utils"><div class="dsh-split"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><div class="dsh-iconbtn"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div></div>
+      <div class="dsh-iconbtn dsh-corner"><svg class="dsh-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg></div>
+      <div class="dsh-tabs" role="tablist"><div class="dsh-tab">对话</div><div class="dsh-tab">轨迹</div><div class="dsh-tab on"><span data-slot="tab-label">GTIIT Moodle</span></div></div>
+    </header>
+
+    <div data-slot="main">
+      <div class="gt-app">
+        <header class="gt-top">
+          <a class="gt-brand" href="#courses" aria-label="GTIIT 学业航行台">
+            <span class="gt-mark" aria-hidden="true">G</span>
+            <span><strong>GTIIT</strong><small>MOODLE 学习台</small></span>
+          </a>
+          <nav class="gt-tabs" aria-label="GTIIT 视图">
+            <a class="gt-tab active" data-tab="courses" href="#courses">课程</a>
+            <a class="gt-tab" data-tab="analytics" href="#analytics">学情</a>
+            <a class="gt-tab" data-tab="learning" href="#learning">学习</a>
+            <a class="gt-tab" data-tab="subscriptions" href="#subscriptions">订阅</a>
+          </nav>
+          <div class="gt-top-right">
+            <div class="gt-sync"><i></i>已同步 12:46</div>
+            <span class="gt-term">2026–27 W</span>
+            <div class="gt-avatar" aria-label="学生示例账号">Z</div>
+          </div>
+        </header>
+
+        <main class="gt-stage">
+          <!-- 01 · 课程 ------------------------------------------------------ -->
+          <section class="gt-view active" id="courses" data-view="courses" aria-labelledby="courses-title">
+            <div class="gt-hero">
+              <div class="gt-hero-copy">
+                <p class="gt-eyebrow">2026–27 · Winter Term</p>
+                <h1 id="courses-title">把这一学期，<br>读成自己的<em>节奏</em>。</h1>
+                <p>5 门在学课程 · 195 份资料已归档 · 只同步你在订阅页亲手选择的资料组。</p>
+                <div class="gt-hero-actions">
+                  <a class="gt-hero-link" href="#analytics">先看学情 →</a>
+                  <a class="gt-hero-link" href="#subscriptions">管理订阅 →</a>
+                  <span class="gt-selection-note">不用筛选教师，选资料组就够了</span>
+                </div>
+              </div>
+              <div class="gt-score-ring" aria-label="当前已公布项目平均得分率 74.2%">
+                <div><strong>74.2<span>%</span></strong><small>已公布得分率</small></div>
+              </div>
+            </div>
+
+            <div class="gt-metrics" aria-label="当前学期概览">
+              <div class="gt-metric"><span class="gt-metric-label">在学课程</span><strong>5 <small>门</small></strong></div>
+              <div class="gt-metric"><span class="gt-metric-label">已公布评分项</span><strong>24 <small>项</small></strong><em>+1 项本周</em></div>
+              <div class="gt-metric"><span class="gt-metric-label">已订阅资料组</span><strong>3 <small>/ 31</small></strong><em>13 个文件</em></div>
+              <div class="gt-metric"><span class="gt-metric-label">需优先核对</span><strong>9 <small>项</small></strong><em class="warn">截止已过</em></div>
+            </div>
+
+            <div class="gt-columns">
+              <section class="gt-panel" aria-labelledby="course-list-title">
+                <div class="gt-panel-head"><h2 id="course-list-title">我的课程</h2><span>2026–27 冬学期 · 按代码排序</span></div>
+                <div class="gt-course-list">
+                  <a class="gt-course" href="#analytics">
+                    <span class="gt-code">01040041<span>需关注</span></span>
+                    <span class="gt-course-name">Differential and Integral Calculus 1M<br><span class="gt-course-meta">微积分 1M · 5 学分 · 已订阅 2 / 7 组</span></span>
+                    <span class="gt-course-score"><b class="low">73%</b><span class="gt-bar"><i class="low" style="width:73%"></i></span><small>最近：Midterm 41%</small></span>
+                  </a>
+                  <a class="gt-course" href="#analytics">
+                    <span class="gt-code">01140051<span>稳中有进</span></span>
+                    <span class="gt-course-name">PHYSICS 1<br><span class="gt-course-meta">物理 1 · 2.5 学分 · 已订阅 1 / 6 组</span></span>
+                    <span class="gt-course-score"><b>81%</b><span class="gt-bar"><i style="width:81%"></i></span><small>6 项已评分</small></span>
+                  </a>
+                  <a class="gt-course" href="#analytics">
+                    <span class="gt-code">01340058<span>继续积累</span></span>
+                    <span class="gt-course-name">BIOLOGY 1<br><span class="gt-course-meta">生物 1 · 3 学分 · 已订阅 0 / 5 组</span></span>
+                    <span class="gt-course-score"><b>78%</b><span class="gt-bar"><i style="width:78%"></i></span><small>4 项已评分</small></span>
+                  </a>
+                  <a class="gt-course" href="#analytics">
+                    <span class="gt-code">03240033<span>表现不错</span></span>
+                    <span class="gt-course-name">TECHNICAL ENGLISH-ADVANCED B<br><span class="gt-course-meta">学术英语（高级）B · 3 学分 · 已订阅 0 / 4 组</span></span>
+                    <span class="gt-course-score"><b>86%</b><span class="gt-bar"><i style="width:86%"></i></span><small>5 项已评分</small></span>
+                  </a>
+                  <a class="gt-course" href="#subscriptions">
+                    <span class="gt-code">03500011<span>先订阅</span></span>
+                    <span class="gt-course-name">Extended General Math Preparatory<br><span class="gt-course-meta">大学数学预备 · 0 学分 · 还未选择资料组</span></span>
+                    <span class="gt-course-score"><b>—</b><span class="gt-bar"><i style="width:0%"></i></span><small>尚未公布评分</small></span>
+                  </a>
+                </div>
+              </section>
+
+              <aside class="gt-rail" aria-label="下一步">
+                <div class="gt-next">
+                  <h2>下一步，做这三件事</h2>
+                  <p>少而具体，今天就能开始。</p>
+                  <a class="gt-task" href="#subscriptions"><span class="gt-num">01</span><span><b>挑出要下载的资料组</b><small>31 组里已订阅 3 组；未勾选不会下载</small></span><span>→</span></a>
+                  <a class="gt-task" href="#analytics"><span class="gt-num">02</span><span><b>核对 9 项逾期 / 未提交</b><small>有 1 个截止就在今天 23:59</small></span><span>→</span></a>
+                  <a class="gt-task" href="#learning"><span class="gt-num">03</span><span><b>挑一份资料开始学</b><small>只把勾选的文件交给 Vibe Study</small></span><span>→</span></a>
+                </div>
+                <div class="gt-note">
+                  <p class="gt-note-title">为什么不再筛选教师？</p>
+                  <p>Moodle 不公开可直接核验的上传者。现在只按你自己勾选的资料组下载，老师不再是一个猜出来的筛选项；需要哪一门课的材料，就订阅哪一组。</p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- 02 · 订阅 ------------------------------------------------------ -->
+          <section class="gt-view" id="subscriptions" data-view="subscriptions" aria-labelledby="subscriptions-title">
+            <div class="gt-pagehead">
+              <div><h1 id="subscriptions-title">订阅，才会下载。</h1><p>你勾选的资料组才会进入下载队列；推荐只是提示，不替你做决定。下载还受设置里类型、格式与目录偏好约束。</p></div>
+              <div class="gt-rule">资料组 = 一个文件夹、一组章节材料或本人作业提交</div>
+            </div>
+            <div class="gt-sub-summary">
+              <span class="gt-mainstat"><strong id="subCount">3</strong> 个资料组 · <b id="subFiles">13</b> 个文件已订阅</span>
+              <span class="gt-warning">取消订阅不会删除本机已有文件</span>
+              <button type="button" class="gt-secondary" data-action="sync-subs"><svg class="gt-icon"><use href="icons.svg#ic-tabler-download-outline"></use></svg>立即同步已订阅资料</button>
+            </div>
+            <div class="gt-sub-layout">
+              <div>
+                <section class="gt-subject" aria-labelledby="calc-title">
+                  <div class="gt-subject-head"><i class="gt-subject-dot"></i><b id="calc-title">01040041 · Differential and Integral Calculus 1M</b><span>7 组资料</span></div>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="7" data-label="Midterm PDF Files" checked>
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Midterm PDF Files <em class="gt-badge recommend">推荐</em></span><span class="gt-subrow-meta">文件夹 · 7 个文件 · 0.9 MB</span><span class="gt-filelist"><span>Solution-Mid-Ex-12-11-28-2026.pdf</span><span>Solution 13.1-13.2.pdf</span><span>2026-11-28_midterm-open-questions.pdf</span><span>+4 个</span></span></span>
+                  </label>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="12" data-label="Patricia's Notes: Tutorials">
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Patricia's Notes: Tutorials</span><span class="gt-subrow-meta">文件夹 · 12 个文件 · 8.6 MB</span><span class="gt-filelist"><span>Tutorial 1–12 笔记</span><span>每份可单独学习</span></span></span>
+                  </label>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="1" data-label="Homework 2 · 我的提交" checked>
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Homework 2 · 我的提交 <em class="gt-badge required">我的作业</em></span><span class="gt-subrow-meta">作业提交 · 1 个文件 · 1.2 MB</span><span class="gt-filelist"><span>Calculus1M_HW2_my-solution.pdf</span></span></span>
+                  </label>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="4" data-label="Lecture 09–12 · 课件">
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Lecture 09–12 · 课件</span><span class="gt-subrow-meta">章节资料 · 4 个文件 · 6.2 MB</span></span>
+                  </label>
+                </section>
+                <section class="gt-subject" aria-labelledby="phys-title">
+                  <div class="gt-subject-head"><i class="gt-subject-dot teal"></i><b id="phys-title">01140051 · PHYSICS 1</b><span>6 组资料</span></div>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="5" data-label="Physics 1 · Past Papers" checked>
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Physics 1 · Past Papers <em class="gt-badge recommend">推荐</em></span><span class="gt-subrow-meta">文件夹 · 5 个文件 · 4.8 MB</span><span class="gt-filelist"><span>Quiz 1–3</span><span>Final 2024</span><span>Final 2025</span></span></span>
+                  </label>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="8" data-label="Waves &amp; Optics · 章节资料">
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Waves &amp; Optics · 章节资料</span><span class="gt-subrow-meta">章节资料 · 8 个文件 · 22.1 MB</span></span>
+                  </label>
+                  <label class="gt-subrow">
+                    <input type="checkbox" data-sub data-files="2" data-label="Homework 3 · 我的提交">
+                    <span class="gt-subrow-copy"><span class="gt-subrow-title">Homework 3 · 我的提交 <em class="gt-badge required">我的作业</em></span><span class="gt-subrow-meta">作业提交 · 2 个文件 · 2.4 MB</span></span>
+                  </label>
+                </section>
+                <details style="margin-top:2px">
+                  <summary style="cursor:pointer;color:#245ed0;font-size:12px;font-weight:600;padding:4px 1px">还有 3 门课的资料组待查看</summary>
+                  <p style="margin:7px 0 0;color:#617282;font-size:11px">生物 1 · 学术英语（高级）B · 大学数学预备 —— 在设计稿里可折叠展开。</p>
+                </details>
+              </div>
+              <aside class="gt-aside">
+                <div class="gt-card dark">
+                  <p class="gt-kicker">EXPLICIT BY DEFAULT</p>
+                  <h2>未勾选，不下载。</h2>
+                  <p>每个资料组都要你亲手勾选才进入队列。批量同步只处理已选中的资料，不会因为「看起来像考试资料」就偷偷多下。</p>
+                  <div class="gt-sub-empty" id="subAside"><strong>Midterm PDF Files</strong>、<strong>Homework 2 · 我的提交</strong>、<strong>Physics 1 · Past Papers</strong> 已选中。</div>
+                </div>
+                <div class="gt-card">
+                  <p class="gt-kicker">WHAT COUNTS AS ONE</p>
+                  <ul class="gt-rulelist">
+                    <li>一个文件夹 = 一个资料组</li>
+                    <li>同一章节的零散课程文件合成一组</li>
+                    <li>你已提交的作业文件按每次作业成组</li>
+                  </ul>
+                  <p class="gt-tiny">之前下载到本机的文件会留在下载库；取消订阅只停止以后自动下载该组的新文件。</p>
+                </div>
+                <div class="gt-note">
+                  <p class="gt-note-title">下载偏好</p>
+                  <p>目录、类型、格式、自动同步频率统一在「设置」里。订阅选择与下载偏好彼此独立。</p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- 03 · 学习 ------------------------------------------------------ -->
+          <section class="gt-view" id="learning" data-view="learning" aria-labelledby="learning-title">
+            <div class="gt-pagehead">
+              <div><h1 id="learning-title">从已下载的资料里，<br>挑今天要学的。</h1><p>每份文件都能单独勾选；也可以全选一组。只有选中的本地文件会交给当前对话的 Vibe Study。</p></div>
+              <div class="gt-rule">已订阅 &amp; 已下载才可勾选 · 未订阅不会出现</div>
+            </div>
+            <div class="gt-learn-bar">
+              <p><strong><span id="learnCount">3</span> 份资料已选</strong>　·　来自 <span id="learnGroups">2</span> 个学习组　·　只发送本地文件路径与名称</p>
+              <button type="button" class="gt-btn-light" id="startStudy" data-action="start-study">用已勾选的资料开始学习</button>
+            </div>
+            <div class="gt-learn-layout">
+              <div>
+                <section class="gt-learn-group" aria-labelledby="midterm-files-title">
+                  <div class="gt-group-head"><svg class="gt-icon"><use href="icons.svg#ic-tabler-folder-outline"></use></svg><b id="midterm-files-title">Midterm PDF Files</b><span>微积分 1M · 已下载 7 / 7</span></div>
+                  <label class="gt-checkline"><input type="checkbox" data-learn data-group="Midterm PDF Files" data-size="0.05" data-name="2026-11-28_midterm-open-questions.pdf" checked><svg class="gt-icon gt-fileicon"><use href="icons.svg#ic-tabler-report-outline"></use></svg><span>2026-11-28_midterm-open-questions.pdf</span><small>54 KB</small></label>
+                  <label class="gt-checkline"><input type="checkbox" data-learn data-group="Midterm PDF Files" data-size="0.34" data-name="Solution-Mid-Ex-12-11-28-2026.pdf" checked><svg class="gt-icon gt-fileicon"><use href="icons.svg#ic-tabler-report-outline"></use></svg><span>Solution-Mid-Ex-12-11-28-2026.pdf</span><small>339 KB</small></label>
+                  <label class="gt-checkline"><input type="checkbox" data-learn data-group="Midterm PDF Files" data-size="0.15" data-name="Solution 13.1-13.2.pdf"><svg class="gt-icon gt-fileicon"><use href="icons.svg#ic-tabler-report-outline"></use></svg><span>Solution 13.1-13.2.pdf</span><small>151 KB</small></label>
+                  <label class="gt-checkline"><input type="checkbox" data-learn data-group="Midterm PDF Files" data-size="0.16" data-name="Solution 11c.pdf"><svg class="gt-icon gt-fileicon"><use href="icons.svg#ic-tabler-report-outline"></use></svg><span>Solution 11c.pdf</span><small>155 KB</small></label>
+                  <label class="gt-checkline"><input type="checkbox" data-learn data-group="Midterm PDF Files" data-size="0.07" data-name="2026-11-28_midterm-MCQ.pdf"><svg class="gt-icon gt-fileicon"><use href="icons.svg#ic-tabler-report-outline"></use></svg><span>2026-11-28_midterm-MCQ.pdf</span><small>67 KB</small></label>
+                </section>
+                <section class="gt-learn-group" aria-labelledby="hw2-files-title">
+                  <div class="gt-group-head"><svg class="gt-icon"><use href="icons.svg#ic-tabler-folder-outline"></use></svg><b id="hw2-files-title">Homework 2 · 我的提交</b><span>微积分 1M · 已下载 1 / 1</span></div>
+                  <label class="gt-checkline"><input type="checkbox" data-learn data-group="Homework 2 · 我的提交" data-size="1.20" data-name="Calculus1M_HW2_my-solution.pdf" checked><svg class="gt-icon gt-fileicon"><use href="icons.svg#ic-tabler-report-outline"></use></svg><span>Calculus1M_HW2_my-solution.pdf</span><small>1.2 MB</small></label>
+                </section>
+                <p class="gt-gray-note">未下载、未订阅或已经从本机删除的文件不会出现在这里。学习完成后只记录学习进度，不会改动学校成绩或作业提交状态。</p>
+              </div>
+              <aside class="gt-aside">
+                <div class="gt-card dark">
+                  <p class="gt-kicker">HANDOFF PREVIEW</p>
+                  <h2>这次交给 Vibe Study 的内容</h2>
+                  <p>只包含下面这些已选文件的本地路径和名称，不发送密码、令牌或整门课的数据。</p>
+                  <ul class="gt-selected" id="handoffList" aria-live="polite">
+                    <li><span class="gt-checkmark">✓</span><span>2026-11-28_midterm-open-questions.pdf</span></li>
+                    <li><span class="gt-checkmark">✓</span><span>Solution-Mid-Ex-12-11-28-2026.pdf</span></li>
+                    <li><span class="gt-checkmark">✓</span><span>Calculus1M_HW2_my-solution.pdf</span></li>
+                  </ul>
+                  <div class="gt-handoff-stat"><strong id="handoffMB">1.6</strong> MB · 仅选中文件</div>
+                </div>
+                <div class="gt-card">
+                  <h2>三步开始</h2>
+                  <ul class="gt-rulelist">
+                    <li>先勾你想学的资料；不用全选。</li>
+                    <li>点「用已勾选的资料开始学习」。</li>
+                    <li>Vibe Study 会据此拟定学习目标与顺序。</li>
+                  </ul>
+                  <div class="gt-toast" id="studyToast" role="status">原型提示：已把 3 份已勾选资料交给 Vibe Study。真实插件会等待学习教练确认目标后再开始讲解。</div>
+                </div>
+                <div class="gt-note"><p class="gt-note-title">想补薄弱点？</p><p>学情页的「用 Vibe Study 学习」会改用本学期成绩摘要发起学习；它不会自动下载任何未订阅资料。</p></div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- 04 · 学情 ------------------------------------------------------ -->
+          <section class="gt-view" id="analytics" data-view="analytics" aria-labelledby="analytics-title">
+            <div class="gt-pagehead">
+              <div><h1 id="analytics-title">分数不是结论，<br>是下一步的线索。</h1><p>基于 2026–27 冬学期已公布的成绩与提交状态，只把明确的数据当作判断依据。</p></div>
+              <div class="gt-rule">5 门课 · 24 项已评分 · 学情分析 12:46</div>
+            </div>
+            <div class="gt-analytics-top">
+              <section class="gt-scorecard" aria-label="本学期学情总览">
+                <div class="gt-score-ring"><div><strong>74.2<span>%</span></strong><small>平均得分率</small></div></div>
+                <div><p class="gt-eyebrow" style="margin-bottom:5px;color:#e8bc70">SEMESTER PULSE</p><h2>基础项不错，<br>微积分在拉低节奏。</h2><p>得分率是已公布评分项的等权平均，不等同学校官方 GPA。</p><div class="gt-mini-stats"><div><b>5</b><span>有数据课程</span></div><div><b>15</b><span>需关注缺口</span></div><div><b>33</b><span>成绩待公布</span></div></div></div>
+              </section>
+              <section class="gt-focus" aria-labelledby="focus-title">
+                <h2 id="focus-title">今天先补这三处</h2>
+                <p>不是重学整门课，只从失分最具体的地方开始。</p>
+                <ol>
+                  <li>重做 Midterm 的失分题，再做 2 道同类题</li>
+                  <li>回看 Homework 2 的过程，标出跳步的位置</li>
+                  <li>核对今天 23:59 截止的 Appeal 是否要交</li>
+                </ol>
+              </section>
+            </div>
+            <div class="gt-analysis-grid">
+              <section class="gt-panel" aria-labelledby="risks-title">
+                <div class="gt-panel-head"><h2 id="risks-title">需要你动手的事项</h2><a class="gt-link" href="#learning">带着资料去学 →</a></div>
+                <div class="gt-risk-list">
+                  <div class="gt-risk"><i class="gt-risk-mark"></i><div class="gt-risk-copy"><b>微积分 1M · Midterm</b><p>得分率偏低：41%。先回看考试失分位置，再挑对应 Solution 做错题订正，不用整本重看。</p></div><div class="gt-risk-score">41%<small>已公布</small></div></div>
+                  <div class="gt-risk"><i class="gt-risk-mark"></i><div class="gt-risk-copy"><b>微积分 1M · Homework 2</b><p>得分率 50%。过程和符号使用是主要缺口，建议对照解法区分「会做」与「写对」。</p></div><div class="gt-risk-score">50%<small>已公布</small></div></div>
+                  <div class="gt-risk"><i class="gt-risk-mark amber"></i><div class="gt-risk-copy"><b>逾期未提交 · Midterm Appeal Submission</b><p>截止 12 月 18 日。Moodle 没有显示提交记录，请先核对是否其实线下提交；别把它当成已交。</p></div><div class="gt-risk-score" style="font-size:13px">今天<small>23:59</small></div></div>
+                  <div class="gt-risk"><i class="gt-risk-mark teal"></i><div class="gt-risk-copy"><b>未公布 ≠ 不理想 · 33 项待公布</b><p>不纳入平均分，也不自动标记为低分。物理 1 的 Homework 3 与两次作业相对优势可以保持。</p></div><div class="gt-risk-score" style="color:#167f77;font-size:13px">待公布<small>暂不判断</small></div></div>
+                </div>
+              </section>
+              <aside class="gt-aside">
+                <div class="gt-card">
+                  <h2>各课程得分率</h2>
+                  <div class="gt-course-bars" aria-label="各课程已公布得分率">
+                    <div><div class="gt-course-bar-head"><b>微积分 1M</b><span class="gt-risk-score" style="font-size:11px">73%</span></div><div class="gt-bar"><i class="low" style="width:73%"></i></div></div>
+                    <div><div class="gt-course-bar-head"><b>物理 1</b><span>81%</span></div><div class="gt-bar"><i style="width:81%"></i></div></div>
+                    <div><div class="gt-course-bar-head"><b>生物 1</b><span>78%</span></div><div class="gt-bar"><i style="width:78%"></i></div></div>
+                    <div><div class="gt-course-bar-head"><b>学术英语（高级）B</b><span>86%</span></div><div class="gt-bar"><i style="width:86%"></i></div></div>
+                  </div>
+                  <div class="gt-highlight"><strong>相对优势 · 可以保持</strong><span>物理 Homework 3：满分；Homework 01、02：100%。把已经会的保持住，比盲目加量更重要。</span></div>
+                </div>
+                <div class="gt-card dark">
+                  <p class="gt-kicker">A SMALL NEXT STEP</p>
+                  <h2>想把这些线索变成一节课？</h2>
+                  <p>把学情摘要交给当前对话的 Vibe Study，再选择你已订阅的资料开始。</p>
+                  <div class="gt-actions"><a class="gt-btn-light" href="#learning" style="display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:6px;background:#efbd62;color:#132a43;font-size:12px;font-weight:600;text-decoration:none">去选学习资料 →</a></div>
+                </div>
+                <div class="gt-note"><p class="gt-note-title">数据边界</p><p>只显示 Moodle 明确标记为 missing 的过期作业为「逾期未提交」；状态未知不会误报为漏交，成绩未公布不会当成零分。</p></div>
+              </aside>
+            </div>
+          </section>
+        </main>
+      </div>
+      <script src="app.js"></script>
+    </div>
+  </main>
+</div>
+</body>
+</html>
