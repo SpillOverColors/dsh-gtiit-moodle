@@ -34,7 +34,7 @@
   "scripts": {
     "prepack": "node scripts/check-powershell-encoding.mjs --fix",
     "fix:ps1-encoding": "node scripts/check-powershell-encoding.mjs --fix",
-    "test": "node scripts/check-powershell-encoding.mjs && node test/logic.test.mjs && node test/macos.test.mjs && node test/downloads.test.mjs && node test/portal.test.mjs && node test/portal-session.test.mjs && node test/outlook-local.test.mjs && node test/mail-digest.test.mjs && node test/mail-ai.test.mjs && node test/mail-host.test.mjs",
+    "test": "node scripts/check-powershell-encoding.mjs && node test/logic.test.mjs && node test/calendar-compat.test.mjs && node test/macos.test.mjs && node test/downloads.test.mjs && node test/portal.test.mjs && node test/portal-session.test.mjs && node test/outlook-local.test.mjs && node test/mail-digest.test.mjs && node test/mail-ai.test.mjs && node test/mail-host.test.mjs",
     "check": "node scripts/check-powershell-encoding.mjs && node --check index.js && node --check client.js && node --check install.mjs && node --check lib/portal-session.js && node --check lib/outlook-local.js && node --check lib/mail-digest.js && node --check lib/mail-ai.js"
   },
   "dsh": {

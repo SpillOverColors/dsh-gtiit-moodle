@@ -202,10 +202,11 @@ test('schedule merge deduplicates calendar/activity but retains hints and manual
 
 test('schedule uses Moodle timeline events and keeps their original links', async () => {
   const timelineUrl = 'https://moodle.gtiit.edu.cn/moodle/mod/assign/view.php?id=42'
-  let called = ''
+  const calls = []
   const connection = {
     async call(fn, params) {
-      called = fn
+      calls.push(fn)
+      if (fn === 'core_calendar_get_calendar_events') return { events: [] }
       assert.equal(params.limitnum, 50)
       return {
         events: [{
@@ -227,7 +228,7 @@ test('schedule uses Moodle timeline events and keeps their original links', asyn
     nowSeconds: 100,
     toSeconds: 1000,
   })
-  assert.equal(called, 'core_calendar_get_action_events_by_timesort')
+  assert.deepEqual(calls, ['core_calendar_get_action_events_by_timesort', 'core_calendar_get_calendar_events'])
   assert.equal(result.mode, 'action')
   assert.equal(result.events.length, 1)
   assert.equal(result.events[0].url, timelineUrl)
