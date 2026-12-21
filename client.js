@@ -543,6 +543,16 @@ window.__ModuleLoader__.load({
         .trim();
     }
 
+    // Course names are not unique across terms/sections. Schedule filters use
+    // the real Moodle course id when available and keep the name only as a
+    // fallback for manual or legacy records.
+    function scheduleCourseKey(item) {
+      const id = Number(item && item.courseId);
+      if (Number.isSafeInteger(id) && id > 0) return 'c:' + id;
+      const name = cleanText(item && item.course || '');
+      return name ? 'n:' + name : '';
+    }
+
     // The host classifies files once (name plus MIME type) and is the
     // authority when downloading. These entries only describe the DTO's
     // category key for labels and filters.
@@ -954,7 +964,272 @@ window.__ModuleLoader__.load({
     let getDshSessionId = null;
     let openDshConversation = null;
     let openNewDshConversation = null;
+
+
+    // The split pane owns one desktop browser guest per recognition task.
+    // Keep only projected, user-visible assignments in the plugin instance.
     let openDshPortalBrowser = null;
+    function webworkDue(text, now) {
+      const input = text.replace(/\s+/g, ' ').trim();
+      if (/past due|has passed|answers? available|closed|not (?:yet )?open|已截止|未开放/i.test(input)) return 0;
+      const match = input.match(/(?:\bdue\b(?: date)?|\bcloses?\b|\bdeadline\b|截止(?:时间|日期)?)[ :：]*(.{1,100})/i);
+      if (!match) return 0;
+      const value = match[1].replace(/(\d)T(?=\d\d:)/, '$1 ').replace(/\b(?:at|on)\b/gi, ' ').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+      const time = value.match(/\b(\d{1,2}):(\d\d)(?::(\d\d))?\s*(am|pm)?/i);
+      if (!time) return 0;
+      let hour = Number(time[1]);
+      const minute = Number(time[2]), second = Number(time[3] || 0);
+      if (hour > 23 || minute > 59 || second > 59) return 0;
+      if (time[4]) {
+        if (hour < 1 || hour > 12) return 0;
+        hour = hour % 12 + (time[4].toLowerCase() === 'pm' ? 12 : 0);
+      }
+      const date = value.replace(time[0], ' ').replace(/\s+/g, ' ');
+      let y, m, d;
+      const iso = date.match(/\b(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})\b/);
+      const us = date.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d|\d\d)\b/);
+      const en = date.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?(?: (20\d\d))?\b/i);
+      if (iso) [, y, m, d] = iso.map(Number);
+      else if (us) {
+        m = +us[1]; d = +us[2]; y = +us[3] + (us[3].length === 2 ? 2000 : 0);
+        if (m > 12) [m, d] = [d, m];
+      } else if (en) {
+        m = 1 + 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(en[1].toLowerCase());
+        d = +en[2]; y = Number(en[3] || 0);
+      } else return 0;
+      // GTIIT uses China time for unlabeled local dates. Respect explicit offsets.
+      const offset = value.match(/(?:UTC|GMT|\s|:\d\d)([+-])(\d{1,2})(?::?(\d\d))?\b/i);
+      const zone = date.match(/\b([A-Z]{2,5})\b/g) || [];
+      if (zone.some(z => /^(?:[EPMA][DS]T|CEST|CET|IST|BST|HKT)$/.test(z))) return 0;
+      let minutes = /\b(?:UTC|GMT|Z)\b/i.test(date) || /Z$/i.test(value) ? 0 : 480;
+      if (offset) {
+        if (+offset[2] > 14 || +offset[3] > 59) return 0;
+        minutes = (offset[1] === '-' ? -1 : 1) * (60 * +offset[2] + Number(offset[3] || 0));
+      }
+      const localYear = new Date(now * 1000 + minutes * 60000).getUTCFullYear();
+      for (const year of y ? [y] : [localYear, localYear + 1]) {
+        const t = Date.UTC(year, m - 1, d, hour, minute, second);
+        if (new Date(t).getUTCMonth() !== m - 1 || new Date(t).getUTCDate() !== d) continue;
+        const due = t / 1000 - minutes * 60;
+        if (due > now && due - now <= (y ? 366 : 150) * 86400) return due;
+      }
+      return 0;
+    }
+
+    // Runs only in the selected webview. Never return links, HTML, or form data.
+    function readWebworkPage(parseDue) {
+      if (location.protocol !== 'https:' || !/\.(?:gtiit\.edu\.cn|technion\.ac\.il)$/i.test(location.hostname)) return null;
+      if (!/webwork/i.test(location.hostname) && !/\/webwork2?(?:\/|$)/i.test(location.pathname)) {
+        return location.hostname === 'moodle.gtiit.edu.cn' && document.querySelector('iframe#contentframe,iframe#tool_content,iframe.ltiLaunchFrame')
+          ? { blocked: true } : null;
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const items = [];
+      const visible = el => el && el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+      const text = el => visible(el) ? el.innerText.replace(/\s+/g, ' ').trim() : '';
+      let unmatched = 0;
+      for (const row of document.querySelectorAll('li[data-set-status], table tr')) {
+        if (!visible(row) || items.length >= 150) continue;
+        let name, status;
+        if (row.matches('li')) {
+          if (!['open', 'reduced'].includes(row.dataset.setStatus)) continue;
+          name = text(row.querySelector('a.fw-bold, [dir="ltr"] a'));
+          status = text(row.querySelector('.font-sm'));
+        } else {
+          const cells = Array.from(row.cells);
+          const heads = Array.from(row.closest('table').querySelectorAll('thead tr:first-child th'), text);
+          const titleIndex = heads.findIndex(t => /^(?:assignment|set|homework|problem set|作业)/i.test(t));
+          const dueIndex = heads.findIndex(t => /^(?:due|closes?|deadline|截止)/i.test(t));
+          const link = Array.from(row.querySelectorAll('td a:not(.hardcopy-link)')).find(a => text(a));
+          name = titleIndex >= 0 && text(cells[titleIndex]) || text(link);
+          if (!name || !row.querySelector('td')) continue;
+          status = dueIndex >= 0 ? 'Due ' + text(cells[dueIndex]) :
+            cells.map(text).find(t => t !== name && /(?:\bdue\b|\bcloses?\b|deadline|截止)/i.test(t)) || '';
+        }
+        if (!name || name.length > 160 || /https?:|[?&=]|token|password|sesskey/i.test(name) || !status) continue;
+        const timesort = parseDue(status, now);
+        if (!timesort) { if (!/passed|closed|past due|已截止/i.test(status)) unmatched++; continue; }
+        items.push({ name, timesort, completed: /\bcompleted\b|已完成/i.test(status) && !/not completed/i.test(status) });
+      }
+      const course = location.pathname.match(/\/webwork2\/GTIIT_(\d{8})_/i);
+      const ready = !!document.querySelector('#set-list-container li[data-set-status], li[data-set-status="past-due"]');
+      return { items, unmatched, ready, courseCode: course?.[1] || '' };
+    }
+
+    function mergeWebworkRows(list, entries, snapshots, ignored) {
+      const result = list.slice();
+      const key = s => String(s).normalize('NFKC').toLowerCase().replace(/^webwork\s*[:·-]?\s*|\s+(?:is )?due\.?$/g, '').replace(/[\s_]+/g, ' ').trim();
+      for (const entry of entries) {
+        const snapshot = snapshots.get(entry.url);
+        if (!snapshot) continue;
+        for (const row of snapshot) {
+          if (row.completed || !key(row.name)) continue;
+          const id = 'ww:' + entry.courseId + ':' + entry.cmid + ':' + key(row.name);
+          const matches = item => item.id === id || (Number(item.courseId) === Number(entry.courseId) &&
+            item.kind === 'assignment' && Math.abs(item.timesort - row.timesort) < 60 && key(item.name) === key(row.name));
+          if (ignored.some(matches) || result.some(matches)) continue;
+          result.push({ id, name: 'WeBWorK · ' + row.name, timesort: row.timesort, kind: 'assignment',
+            courseId: entry.courseId, course: entry.course, url: entry.url, action: 'WeBWorK' });
+        }
+      }
+      return result.sort((a, b) => a.timesort - b.timesort);
+    }
+
+    const ww = { owner: 0, snapshots: new Map(), updated: new Map(), task: null, listeners: new Set() };
+    function notifyWebwork() {
+      for (const listener of ww.listeners) listener();
+    }
+    function cancelWebwork() {
+      if (ww.task) clearTimeout(ww.task.timer);
+      ww.task = null;
+      notifyWebwork();
+    }
+    function resetWebwork(owner) {
+      ww.owner = owner;
+      ww.snapshots.clear();
+      ww.updated.clear();
+      cancelWebwork();
+    }
+
+    async function openWebwork(entry, owner) {
+      if (!owner || owner !== ww.owner || !/^https:\/\/moodle\.gtiit\.edu\.cn\/moodle\/mod\/(?:url|lti|webwork)\/view\.php\?id=\d+$/.test(entry.url)) return;
+      cancelWebwork();
+      const task = { entry, url: entry.url, message: '正在自动识别 WeBWorK 截止时间…', reveal: false };
+      const script = '(' + readWebworkPage.toString() + ')(' + webworkDue.toString() + ')';
+      const started = Date.now();
+      const until = started + 5 * 60000;
+      async function scan() {
+        if (ww.task !== task) return;
+        if (Date.now() >= until) {
+          task.message = '识别超时，请重新打开课程并停留在 WeBWorK 作业列表。';
+          notifyWebwork();
+          return;
+        }
+        const selected = task.view;
+        if (selected) {
+          try {
+            const data = await selected.executeJavaScript(script);
+            if (ww.task !== task || task.view !== selected) return;
+            if (data?.items && (data.items.length || (data.ready && !data.unmatched))) {
+              const expected = String(entry.course).match(/^\s*(\d{8})\b/)?.[1];
+              if (!expected || data.courseCode !== expected) {
+                task.message = 'WeBWorK 课程编号不匹配，未合并。';
+                task.reveal = true;
+                notifyWebwork();
+              } else {
+                ww.snapshots.set(entry.url, data.items);
+                ww.updated.set(entry.url, Date.now());
+                cancelWebwork();
+                return;
+              }
+            }
+            const message = data?.items && data.items.length ? '' : data && data.blocked ? '检测到嵌入页。请在 DSH 浏览器中将作业列表单独打开。' :
+              data ? '暂未读到未来截止时间，请确认登录后显示的是作业列表。' : '';
+            if (message && task.message !== message) { task.message = message; notifyWebwork(); }
+          } catch { /* Loading or navigating. No raw page errors go to logs. */ }
+        }
+        if (ww.task !== task) return;
+        if (!task.reveal && Date.now() - started > 10000) {
+          task.reveal = true;
+          task.message = '等待 WeBWorK 作业列表。如果学校要求重新验证，请在右侧登录。';
+          notifyWebwork();
+        }
+        task.timer = setTimeout(scan, 1600);
+      }
+      task.scan = () => {
+        if (ww.task !== task) return;
+        clearTimeout(task.timer);
+        void scan();
+      };
+      ww.task = task;
+      notifyWebwork();
+    }
+
+    let workspaceList = null;
+    function browserWorkspaceKey() {
+      const id = getDshSessionId?.();
+      const workspace = id && workspaceList?.getSnapshot()?.items?.find(item => item.sessionIds?.includes(id));
+      return workspace ? 'cwd:' + workspace.path : 'session:' + (id || 'gtiit-webwork');
+    }
+
+    function BrowserPane({ task, reopen, close }) {
+      const host = React.useRef(null);
+      const [address, setAddress] = React.useState('正在打开…');
+      const [wide, setWide] = React.useState(false);
+      React.useEffect(() => {
+        const desktop = globalThis.dshDesktop;
+        const bridge = desktop?.protocolVersion === 1 && desktop.browser;
+        let disposed = false, lease, unsubscribe, view;
+        const failure = () => {
+          if (disposed) return;
+          setAddress('加载失败，请重试或关闭后重新打开');
+          task.reveal = true; notifyWebwork();
+        };
+        const release = () => {
+          unsubscribe?.();
+          unsubscribe = null;
+          view?.remove();
+          if (task.view === view) task.view = null;
+          if (lease) Promise.resolve(bridge.release(lease)).catch(() => {});
+          lease = null;
+        };
+        async function mount() {
+          if (!bridge) throw new Error('Desktop browser unavailable');
+          const guest = await bridge.acquire(browserWorkspaceKey());
+          lease = guest.lease;
+          if (disposed) { release(); return; }
+          view = document.createElement('webview');
+          view.setAttribute('name', lease);
+          view.setAttribute('partition', guest.partition);
+          view.setAttribute('allowpopups', '');
+          view.setAttribute('src', 'about:blank#' + lease);
+          view.style.cssText = 'display:flex;flex:1;min-width:0;min-height:0;width:100%;height:100%';
+          const navigate = url => {
+            if (disposed) return;
+            try {
+              if (new URL(url).protocol !== 'https:') return failure();
+              view.loadURL(url).catch(error => { if (error?.code !== 'ERR_ABORTED') failure(); });
+            } catch { failure(); }
+          };
+          unsubscribe = bridge.onOpenRequested(lease, navigate);
+          view.addEventListener('dom-ready', () => navigate(task.url), { once: true });
+          view.addEventListener('did-navigate', event => {
+            if (!disposed && event.url.startsWith('https://')) setAddress(new URL(event.url).origin);
+          });
+          view.addEventListener('did-fail-load', event => {
+            if (event.isMainFrame && event.errorCode !== -3) failure();
+          });
+          host.current.appendChild(view);
+          task.view = view;
+          task.scan();
+        }
+        mount().catch(() => { release(); failure(); });
+        return () => { disposed = true; clearTimeout(task.timer); release(); };
+      }, [task]);
+      const btn = (label, onClick) => h('button', { type: 'button', className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', onClick }, label);
+      return h('aside', { className: !task.reveal ? 'gtiit-ww-pending' : 'gtiit-ww-pane',
+        style: !task.reveal ? { position: 'fixed', left: -1200, top: 0, width: 950, height: 760, display: 'flex', flexDirection: 'column', pointerEvents: 'none' } : { flexBasis: wide ? '62%' : '48%' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, padding: 10, flexWrap: 'wrap' } },
+          h('strong', null, 'WeBWorK'),
+          h('span', { style: { flex: '1 1 130px', overflowWrap: 'anywhere', fontSize: 12 } }, address),
+          btn('重新打开', reopen),
+          btn(wide ? '还原' : '加宽', () => setWide(!wide)),
+          btn('关闭', close)),
+        h('div', { ref: host, style: { display: 'flex', flex: 1, minHeight: 0 } }));
+    }
+
+    function deadlineTitle(event, fallback) {
+      const title = cleanText(event.name || '') || fallback;
+      return (String(event.id).startsWith('ww:') || event.webwork === true || /webwork/i.test(title)) &&
+        REMINDER_KINDS.has(event.kind)
+        ? h('mark', { style: { background: '#ffef62', color: '#272100', padding: '1px 4px', borderRadius: 3, boxDecorationBreak: 'clone' } }, title)
+        : title;
+    }
+
+    function nextWebworkEntry(entries, attempted, refresh) {
+      return entries.find(entry => !attempted.has(entry.url) &&
+        (refresh || !ww.updated.has(entry.url) || Date.now() - ww.updated.get(entry.url) >= 15 * 60000));
+    }
 
     function SchoolPanel() {
       const [phase, setPhase] = React.useState('loading');
@@ -971,7 +1246,7 @@ window.__ModuleLoader__.load({
       const [selection, setSelection] = React.useState({});
       const [downloading, setDownloading] = React.useState(null);
       const [notice, setNotice] = React.useState('');
-      const [events, setEvents] = React.useState({ status: 'idle', list: [], error: '' });
+      const [moodleEvents, setEvents] = React.useState({ status: 'idle', list: [], error: '' });
       const [fileFilter, setFileFilter] = React.useState('all');
       const [downloadDir, setDownloadDir] = React.useState('');
       const [lastDownload, setLastDownload] = React.useState(null);
@@ -982,7 +1257,39 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = React.useState({ name: '', when: '', course: '' });
       const [ignoredIds, setIgnoredIds] = React.useState([]);
       const [ignoredEvents, setIgnoredEvents] = React.useState([]);
+      const owner = Number(profile && profile.userid) || 0;
+      const [wwRevision, setWwRevision] = React.useState(0);
+      React.useEffect(() => {
+        if (phase === 'login') resetWebwork(0);
+        else if (owner && ww.owner !== owner) resetWebwork(owner);
+
+        const refresh = () => setWwRevision(n => n + 1);
+        ww.listeners.add(refresh);
+        return () => ww.listeners.delete(refresh);
+      }, [phase, owner]);
+      const events = React.useMemo(() => {
+        if (!owner || owner !== ww.owner || !ww.snapshots.size) return moodleEvents;
+        return { ...moodleEvents, list: mergeWebworkRows(moodleEvents.list, moodleEvents.webworkEntries || [], ww.snapshots, ignoredEvents.filter(item => ignoredIds.includes(String(item.id)))) };
+      }, [moodleEvents, owner, wwRevision, ignoredEvents, ignoredIds]);
       const [showIgnored, setShowIgnored] = React.useState(false);
+      const wwAttempts = React.useRef(new Set());
+      React.useEffect(() => {
+        if (tab !== 'schedule' || phase !== 'ready' || !owner || owner !== ww.owner) {
+          wwAttempts.current.clear();
+          if (ww.task) cancelWebwork();
+          return;
+        }
+        if (moodleEvents.status !== 'ready') {
+          wwAttempts.current.clear();
+          return;
+        }
+        if (!globalThis.dshDesktop?.browser || ww.task) return;
+        const next = nextWebworkEntry(moodleEvents.webworkEntries || [], wwAttempts.current, moodleEvents.forceWebwork);
+        if (next) {
+          wwAttempts.current.add(next.url);
+          openWebwork(next, owner);
+        }
+      }, [phase, tab, owner, moodleEvents, wwRevision]);
       const [scheduleCourse, setScheduleCourse] = React.useState('all');
       const [scheduleStatus, setScheduleStatus] = React.useState('upcoming');
       const [scheduleExpanded, setScheduleExpanded] = React.useState({});
@@ -1263,10 +1570,19 @@ window.__ModuleLoader__.load({
           setManualEvents(Array.isArray(manual.events) ? manual.events : []);
           setIgnoredIds(Array.isArray(ignored.ids) ? ignored.ids : []);
           setIgnoredEvents(Array.isArray(ignored.events) ? ignored.events : []);
+          const sources = data.sources && typeof data.sources === 'object' ? data.sources : {};
+          const calendarState = String(sources.calendar || '');
+          const webworkCalendarState = String(sources.webworkCalendar || '');
+          const webworkEntriesState = String(sources.webworkEntries || '');
           setEvents({
             status: 'ready',
             list: Array.isArray(data.events) ? data.events : [],
             fetchedAt: Number(data.fetchedAt) || 0,
+            forceWebwork: force === true,
+            webworkEntries: Array.isArray(data.webworkEntries) ? data.webworkEntries : [],
+            calendarIncomplete: /failed|partial/.test(calendarState) ||
+              (webworkCalendarState !== '' && webworkCalendarState !== 'ok'),
+            entriesIncomplete: webworkEntriesState !== '' && webworkEntriesState !== 'ok',
             error: '',
           });
         } catch (failure) {
@@ -1812,7 +2128,7 @@ window.__ModuleLoader__.load({
         const id = String(event.id);
         if (ignoredIds.includes(id)) return;
         const snapshot = {
-          id, name: event.name, timesort: event.timesort, kind: event.kind,
+          id, name: event.name, timesort: event.timesort, kind: event.kind, courseId: event.courseId,
           course: event.course || '', action: event.action || '', url: event.url || '',
         };
         // Reflect the choice immediately: waiting for several round-trips made
@@ -2615,9 +2931,31 @@ window.__ModuleLoader__.load({
         const isDeadline = (event) => REMINDER_KINDS.has(event.kind);
         const hiddenIds = new Set(ignoredIds.map(String));
         const allIgnored = ignoredEvents.filter((item) => hiddenIds.has(String(item.id)));
+        const webworkEntries = events.webworkEntries || [];
         const visibleEvents = events.list.filter((event) => !hiddenIds.has(String(event.id)));
-        const courseOptions = Array.from(new Set(visibleEvents.concat(allIgnored).map((item) => cleanText(item.course || '')).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
-        const inCourse = (event) => scheduleCourse === 'all' || cleanText(event.course || '') === scheduleCourse;
+        const courseNames = new Map();
+        for (const item of visibleEvents.concat(allIgnored, webworkEntries)) {
+          const key = scheduleCourseKey(item);
+          if (!key) continue;
+          const name = cleanText(item.course || '') || '未命名课程';
+          if (!courseNames.has(key)) courseNames.set(key, name);
+        }
+        const duplicateNames = new Map();
+        for (const name of courseNames.values()) duplicateNames.set(name, (duplicateNames.get(name) || 0) + 1);
+        const courseOptions = Array.from(courseNames.entries())
+          .map(([key, name]) => ({
+            value: key,
+            label: duplicateNames.get(name) > 1 && key.startsWith('c:') ? name + '（ID ' + key.slice(2) + '）' : name,
+          }))
+          .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN') || left.value.localeCompare(right.value));
+        const selectedCourseName = courseNames.get(scheduleCourse) || '';
+        const inCourse = (event) => {
+          if (scheduleCourse === 'all') return true;
+          if (scheduleCourseKey(event) === scheduleCourse) return true;
+          // Manual and legacy entries keep a course name without a course id.
+          return !(Number(event && event.courseId) > 0) && selectedCourseName !== '' &&
+            cleanText(event && event.course || '') === selectedCourseName;
+        };
         const timeOf = (event) => Number(event.timesort) || 0;
         const isUpcoming = (event) => timeOf(event) >= nowSeconds - 60;
         const relative = (seconds) => {
@@ -2653,7 +2991,7 @@ window.__ModuleLoader__.load({
                 cleanText(event.course || '') ? h('span', null, '· ' + cleanText(event.course)) : null,
                 event.venue ? h('span', null, '· ' + cleanText(event.venue)) : null,
               ),
-              h('div', { className: 'dsh-gtiit-sched-title' }, jumpLink(event.url, cleanText(event.name || '') || '未命名事件', null, 'sched-title')),
+              h('div', { className: 'dsh-gtiit-sched-title' }, jumpLink(event.url, deadlineTitle(event, '未命名事件'), null, 'sched-title')),
               deadline
                 ? h('div', { className: 'dsh-gtiit-sched-countdown' }, relative(event.timesort))
                 : null,
@@ -2725,7 +3063,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dsh-gtiit-sched-urgent-list' },
                 visibleUrgent.map((event) => h('div', { className: 'dsh-gtiit-sched-urgent-item', key: 'urgent-' + event.id },
                   h('span', { className: 'dsh-gtiit-sched-urgent-count' }, relative(event.timesort)),
-                  jumpLink(event.url, cleanText(event.name || '') || '未命名 DDL', null, 'urgent-title'),
+                  jumpLink(event.url, deadlineTitle(event, '未命名 DDL'), null, 'urgent-title'),
                   h('span', { className: 'dsh-gtiit-sched-urgent-date' }, shortDate(event.timesort) + ' ' + formatTime(event.timesort)),
                   h('button', {
                     className: 'dsh-gtiit-sched-ignore',
@@ -2758,8 +3096,13 @@ window.__ModuleLoader__.load({
               h('button', { className: 'dsh-gtiit-btn', type: 'button', onClick: exportReminders, disabled: deadlinesUpcoming.length === 0 }, '导出 .ics'),
             ),
           ),
+          ww.task && owner === ww.owner ? h('div', { className: 'dsh-gtiit-hint', role: 'status' }, ww.task.message) : null,
+          events.calendarIncomplete ? h('div', { className: 'dsh-gtiit-hint', role: 'status' },
+            '课程日历或部分课程接口未完整返回，WeBWorK 截止时间可能不全。可刷新重试，或到课程页核对。') : null,
+          events.entriesIncomplete ? h('div', { className: 'dsh-gtiit-hint', role: 'status' },
+            '部分课程的 WeBWorK 活动入口暂时无法读取，入口列表可能不全。') : null,
           h('div', { className: 'dsh-gtiit-sched-filters' },
-            filterSelect(scheduleCourse, (value) => { setScheduleCourse(value); setScheduleExpanded({}); }, [{ value: 'all', label: '全部课程' }].concat(courseOptions.map((name) => ({ value: name, label: name }))), '课程'),
+            filterSelect(scheduleCourse, (value) => { setScheduleCourse(value); setScheduleExpanded({}); }, [{ value: 'all', label: '全部课程' }].concat(courseOptions), '课程'),
             filterSelect(scheduleStatus, (value) => { setScheduleStatus(value); setScheduleExpanded({}); }, [
               { value: 'upcoming', label: '待截止 / 待参加' },
               { value: 'overdue', label: '已过期' },
@@ -2832,7 +3175,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-gtiit-event-body' },
               h('div', { className: 'dsh-gtiit-event-name' },
                 h('span', { className: 'dsh-gtiit-event-kind' }, (EVENT_KINDS[event.kind] || '事件') + ' · '),
-                jumpLink(event.url, event.name || '未命名事件', null, 'event-name'),
+                jumpLink(event.url, deadlineTitle(event, '未命名事件'), null, 'event-name'),
                 deadline
                   ? h('span', { className: 'dsh-gtiit-pill ' + (overdue || diff < 0 ? 'high' : diff <= leadSeconds ? 'medium' : '') }, relative(event.timesort))
                   : null,
@@ -2935,7 +3278,7 @@ window.__ModuleLoader__.load({
                   ? h('div', { className: 'dsh-gtiit-list', style: { marginTop: '8px' } },
                       activeIgnored.map((item) => h('div', { className: 'dsh-gtiit-row', key: 'ignored-' + item.id, style: { padding: '4px 0', gap: '8px' } },
                         h('span', { className: 'dsh-gtiit-event-kind' }, (EVENT_KINDS[item.kind] || '事件') + ' · '),
-                        jumpLink(item.url, item.name || '未命名事件', null, 'ignored-event-name'),
+                        jumpLink(item.url, deadlineTitle(item, '未命名事件'), null, 'ignored-event-name'),
                         h('span', { className: 'dsh-gtiit-muted' }, item.course || ''),
                         h('div', { className: 'dsh-gtiit-spacer' }),
                         h('button', {
@@ -3734,7 +4077,7 @@ window.__ModuleLoader__.load({
           return h('div', { className: 'dsh-gtiit-item', key: String(event.id) },
             h('div', { className: 'dsh-gtiit-row' },
               h('span', { className: 'dsh-gtiit-cat tone-muted' }, EVENT_KINDS[event.kind] || '截止'),
-              jumpLink(event.url, event.name || '未命名截止任务', 'dsh-gtiit-item-title', 'deadline-link'),
+              jumpLink(event.url, deadlineTitle(event, '未命名截止任务'), 'dsh-gtiit-item-title', 'deadline-link'),
               h('span', { className: 'dsh-gtiit-pill ' + (diff < 0 ? 'high' : diff <= leadSeconds ? 'medium' : '') }, relative(event.timesort)),
             ),
             h('div', { className: 'dsh-gtiit-item-meta' },
@@ -4652,7 +4995,11 @@ window.__ModuleLoader__.load({
           )
         : null;
 
-      return h('div', { className: 'dsh-gtiit' },
+      const split = phase === 'ready' && owner && tab === 'schedule' && owner === ww.owner && ww.task;
+      return h('div', { style: { height: '100%', width: '100%', minWidth: 0, minHeight: 0, containerType: 'inline-size' } },
+        h('div', { className: 'gtiit-ww-layout' },
+        h('style', null, '.gtiit-ww-layout{display:flex;height:100%;width:100%;min-width:0;min-height:0}.gtiit-ww-layout>.dsh-gtiit{flex:1;min-width:0}.gtiit-ww-pane{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}.gtiit-ww-layout:has(aside.gtiit-ww-pane) .dsh-gtiit-tabs{flex-wrap:nowrap;max-width:calc(100% - 24px);margin:6px 12px;overflow:auto;white-space:nowrap;flex-shrink:0}.gtiit-ww-layout .dsh-gtiit-sched-actions{flex-wrap:wrap}@container (max-width:760px){.gtiit-ww-layout{flex-direction:column}.gtiit-ww-layout:has(.gtiit-ww-pane)>.dsh-gtiit{min-width:0}.gtiit-ww-layout>.gtiit-ww-pane{border-top:1px solid var(--dsw-alias-border-l1)}}'),
+        h('div', { className: 'dsh-gtiit' },
         h('style', { key: 'style' }, CSS),
         header,
         tabBar,
@@ -4660,13 +5007,22 @@ window.__ModuleLoader__.load({
         noticeBar,
         downloadBar,
         h('div', { className: 'dsh-gtiit-body' }, body),
-        selectionBar,
+        selectionBar),
+        split ? h(BrowserPane, {
+          task: split,
+          close: cancelWebwork,
+          reopen: () => openWebwork(split.entry, owner),
+        }) : null),
       );
     }
 
     return {
       inject: ['slots'],
       apply(ctx) {
+        ctx.inject(['workspaces'], scope => {
+          workspaceList = scope.workspaces.list;
+          scope.effect(() => () => { workspaceList = null; });
+        });
         ctx.inject(['uiWorkspace', 'uiSession'], (scope) => {
           let lastSessionId = null;
           const currentSessionId = () => {
@@ -4746,6 +5102,7 @@ window.__ModuleLoader__.load({
             if (openDshPortalBrowser === opener) openDshPortalBrowser = null;
           });
         });
+        ctx.effect(() => () => resetWebwork(0));
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: 'gtiit',
