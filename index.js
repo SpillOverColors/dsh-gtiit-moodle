@@ -37,7 +37,7 @@ import { assertSameOrigin, errorResponse, jsonResponse, readJson } from './lib/h
 import { MoodleConnection } from './lib/moodle.js'
 import { findMissingDownloadRecords } from './lib/downloads.js'
 import { downloadSegments, fileFormat, matchesDownloadPreferences, normalizePreferences, PREFERENCE_CATEGORIES } from './lib/preferences.js'
-import { collectSchedule, DAY_SECONDS, mergeScheduleEvents } from './lib/schedule.js'
+import { collectSchedule, DAY_SECONDS, isWebwork, linkWebworkEvents, mergeScheduleEvents, webworkEntry } from './lib/schedule.js'
 import { currentTerm, enrichCourses, filterCoursesBySemesterScope } from './lib/terms.js'
 import { buildMistakeLearningIntent, buildNativeLectureIntent, buildSelectedMaterialsIntent, buildVibeLearningIntent } from './lib/learning.js'
 import { normalizeAttemptReview, normalizeQuizAttempts, quizEvidenceSummary } from './lib/quiz-evidence.js'
@@ -128,7 +128,36 @@ function cleanIgnored(input) {
   return output
 }
 
-function cleanIgnoredSnapshots(input) {
+function isFatalAuthError(error) {
+  // Moodle maps both invalidtoken and accessexception to HTTP 401. Only an
+  // expired/invalid login should abort the whole schedule; a single denied
+  // optional service is recorded as a partial diagnostic instead.
+  return error instanceof HttpError && error.status === 401 && error.moodleCode !== 'accessexception'
+}
+
+// A previously saved external link is not evidence of a current course
+// activity. Do not revive WeBWorK deep links while restoring old settings.
+function savedScheduleUrl(item, siteUrl) {
+  if (isWebwork(item)) return ''
+  try {
+    const url = new URL(String(item.url || ''))
+    const base = new URL(siteUrl)
+    if (url.username || url.password || url.origin !== base.origin ||
+        !url.pathname.startsWith(base.pathname.replace(/\/$/, '') + '/')) return ''
+    // Only retain canonical Moodle navigation, not a fragment, return URL,
+    // or remembered launch/session parameters from an old snapshot.
+    if (!/\/(?:mod\/[a-z0-9_]+|course)\/view\.php$/.test(url.pathname)) return ''
+    const id = url.searchParams.get('id') || ''
+    if (!/^[1-9]\d*$/.test(id)) return ''
+    url.search = '?id=' + id
+    url.hash = ''
+    return url.href
+  } catch {
+    return ''
+  }
+}
+
+function cleanIgnoredSnapshots(input, siteUrl) {
   if (!Array.isArray(input)) return []
   const output = []
   const seen = new Set()
@@ -142,10 +171,11 @@ function cleanIgnoredSnapshots(input) {
       id,
       name: plainText(item.name, 240),
       timesort: Math.floor(timesort),
+      courseId: Math.max(0, Math.floor(Number(item.courseId) || 0)),
       course: plainText(item.course, 240),
       kind: plainText(item.kind, 40),
       action: plainText(item.action, 100),
-      url: plainText(item.url, 1500),
+      url: savedScheduleUrl(item, siteUrl),
       completed: item.completed === true,
       state: plainText(item.state, 40),
     })
@@ -270,7 +300,7 @@ function cleanMailState(input) {
   }
 }
 
-function cleanState(file, newId) {
+function cleanState(file, newId, siteUrl) {
   let stored = null
   try {
     stored = JSON.parse(readFileSync(file, 'utf8'))
@@ -299,7 +329,7 @@ function cleanState(file, newId) {
     downloadDir,
     manualEvents: cleanManual(stored && stored.manualEvents, newId),
     ignoredEvents: cleanIgnored(stored && stored.ignoredEvents),
-    ignoredSnapshots: cleanIgnoredSnapshots(stored && stored.ignoredSnapshots),
+    ignoredSnapshots: cleanIgnoredSnapshots(stored && stored.ignoredSnapshots, siteUrl),
     preferences,
     downloads: cleanDownloads(stored && stored.downloads),
     removedDownloads: cleanRemovedDownloads(stored && stored.removedDownloads),
@@ -470,7 +500,7 @@ export function createService({
   const connection = new MoodleConnection({ siteUrl, fetchImpl })
   const nowSeconds = () => Math.floor(nowMs() / 1000)
 
-  let state = cleanState(settingsFile, newId)
+  let state = cleanState(settingsFile, newId, siteUrl)
   const syncIntervalMinutesNow = () => normalizePreferences(state.preferences).syncIntervalMinutes || DEFAULT_SYNC_MINUTES
   const syncIntervalMsNow = () => syncIntervalMinutesNow() * 60 * 1000
   let exportingLecture = false
@@ -478,6 +508,7 @@ export function createService({
   let downloadTail = Promise.resolve()
   let coursesCache = { owner: '', at: 0, courses: [] }
   const contentsCache = new Map()
+  let ltiCache = { owner: '', at: 0, key: '', data: null }
   let scanCache = { owner: '', at: 0, events: [], diagnostics: {}, mode: '', scope: '' }
   let analyticsCache = { owner: '', at: 0, data: null, scope: '' }
   let analyticsPromise = null
@@ -518,6 +549,7 @@ export function createService({
   function clearUserData() {
     coursesCache = { owner: '', at: 0, courses: [] }
     contentsCache.clear()
+    ltiCache = { owner: '', at: 0, key: '', data: null }
     scanCache = { owner: '', at: 0, events: [], diagnostics: {}, mode: '', scope: '' }
     analyticsCache = { owner: '', at: 0, data: null, scope: '' }
     analyticsPromise = null
@@ -782,13 +814,26 @@ export function createService({
           files.push(file)
           filesByUrl.set(file.url, file)
         }
-        return {
+        const mappedModule = {
           id: Number(module && module.id) || moduleIndex + 1,
           name: cleanText(module && (module.name || module.modname)) || '未命名活动',
           modname: cleanText(module && module.modname),
           instance: Number(module && module.instance) || 0,
+          webworkEntry: webworkEntry(module, course, siteUrl),
           files,
         }
+        const moduleHidden = module.visible === false || Number(module.visible) === 0 ||
+          module.uservisible === false || Number(module.uservisible) === 0
+        // Keep the LTI discovery marker out of the serialized /contents
+        // payload. It only lets the host inspect the official LTI list for a
+        // generic-named activity already visible in this enrolled course.
+        if (!mappedModule.webworkEntry && mappedModule.modname.toLowerCase() === 'lti' && !moduleHidden) {
+          Object.defineProperty(mappedModule, '_ltiDiscovery', {
+            value: { cmid: mappedModule.id, instance: mappedModule.instance },
+            enumerable: false,
+          })
+        }
+        return mappedModule
       }),
     }))
     return {
@@ -810,6 +855,150 @@ export function createService({
     contentsCache.set(key, { at: nowMs(), data })
     if (contentsCache.size > 40) contentsCache.delete(contentsCache.keys().next().value)
     return data
+  }
+
+  function mergeWebworkEntryLists(...lists) {
+    const output = []
+    const seen = new Set()
+    for (const list of lists) {
+      for (const entry of Array.isArray(list) ? list : []) {
+        if (!entry || typeof entry !== 'object') continue
+        const courseId = Number(entry.courseId) || 0
+        const key = courseId + ':' + (entry.cmid || entry.url || '')
+        if (!(courseId > 0) || !entry.url || seen.has(key)) continue
+        seen.add(key)
+        output.push(entry)
+      }
+    }
+    return output
+  }
+
+  async function ltiActivities(session, courseIds, refresh = false) {
+    const ids = courseIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0).sort((left, right) => left - right)
+    if (ids.length === 0) return { ltis: [], warningsCount: 0 }
+    const owner = String(session.profile.userid)
+    const key = ids.join(',')
+    if (!refresh && ltiCache.owner === owner && ltiCache.key === key && nowMs() - ltiCache.at < CONTENTS_TTL_MS) {
+      return ltiCache.data
+    }
+    const raw = await connection.ltiActivities(session.token, ids)
+    // Reduce the official LTI response to the minimal fields needed for
+    // identification. In particular, the external toolurl is classified once
+    // and then discarded, never cached, returned, logged or persisted.
+    const data = {
+      warningsCount: Array.isArray(raw.warnings) ? raw.warnings.length : 0,
+      ltis: (Array.isArray(raw.ltis) ? raw.ltis : []).map((item) => ({
+        id: Number(item && item.id) || 0,
+        course: Number(item && item.course) || 0,
+        coursemodule: Number(item && item.coursemodule) || 0,
+        name: cleanText(item && item.name),
+        webwork: isWebwork(item),
+      })),
+    }
+    ltiCache = { owner, at: nowMs(), key, data }
+    return data
+  }
+
+  /**
+   * Turn visible Moodle course activities into course-specific WeBWorK entry
+   * records. core_course_get_contents is the primary source. For an LTI
+   * activity whose title does not mention WeBWorK, the official
+   * mod_lti_get_ltis_by_courses metadata may identify it from the tool URL
+   * host/path; that URL is never used as a jump target or returned.
+   */
+  async function loadWebworkEntries(session, courses, contentsList, failedCourseIds = new Set(), refresh = false) {
+    const courseById = new Map()
+    for (const course of Array.isArray(courses) ? courses : []) {
+      const id = Number(course && course.id)
+      if (id > 0) courseById.set(id, course)
+    }
+    const entries = []
+    const seen = new Set()
+    const addEntry = (entry) => {
+      if (!entry || !(Number(entry.courseId) > 0) || !entry.url) return
+      const key = entry.courseId + ':' + (entry.cmid || entry.url)
+      if (seen.has(key)) return
+      seen.add(key)
+      entries.push(entry)
+    }
+    const ltiCandidates = []
+    for (const bundle of contentsList) {
+      const courseId = Number(bundle && bundle.course && bundle.course.id)
+      for (const section of Array.isArray(bundle && bundle.sections) ? bundle.sections : []) {
+        for (const module of Array.isArray(section && section.modules) ? section.modules : []) {
+          if (module && module.webworkEntry) addEntry(module.webworkEntry)
+          else if (module && module._ltiDiscovery && courseId > 0) {
+            ltiCandidates.push({
+              courseId,
+              cmid: Number(module._ltiDiscovery.cmid) || 0,
+              instance: Number(module._ltiDiscovery.instance) || 0,
+              name: String(module.name || ''),
+            })
+          }
+        }
+      }
+    }
+    let status = failedCourseIds.size > 0 ? 'partial' : 'ok'
+    const ltiCourseIds = Array.from(new Set(ltiCandidates.map((item) => item.courseId).filter((id) => id > 0)))
+    if (ltiCourseIds.length > 0) {
+      let ltiResult
+      try {
+        ltiResult = await ltiActivities(session, ltiCourseIds, refresh)
+      } catch (error) {
+        if (isFatalAuthError(error)) throw error
+        return { entries, status: 'partial' }
+      }
+      if (Number(ltiResult.warningsCount) > 0) status = 'partial'
+      const byCmid = new Map()
+      const byInstance = new Map()
+      for (const candidate of ltiCandidates) {
+        if (candidate.cmid > 0) byCmid.set(candidate.courseId + ':' + candidate.cmid, candidate)
+        if (candidate.instance > 0) byInstance.set(candidate.courseId + ':' + candidate.instance, candidate)
+      }
+      for (const raw of Array.isArray(ltiResult.ltis) ? ltiResult.ltis : []) {
+        if (!raw || typeof raw !== 'object') continue
+        const courseId = Number(raw.course) || 0
+        const course = courseById.get(courseId)
+        if (!course) continue
+        const cmid = Number(raw.coursemodule) || 0
+        const instance = Number(raw.id) || 0
+        const candidate = byCmid.get(courseId + ':' + cmid) ||
+          (instance > 0 ? byInstance.get(courseId + ':' + instance) : null)
+        // Only enrich an activity already returned inside the visible course
+        // contents; a tool absent there may be hidden or inaccessible.
+        if (!candidate) continue
+        const isWebworkTool = raw.webwork === true || isWebwork({ name: candidate.name })
+        if (!isWebworkTool) continue
+        addEntry(webworkEntry({
+          id: candidate.cmid,
+          coursemodule: candidate.cmid,
+          instance: instance || candidate.instance,
+          modname: 'lti',
+          name: candidate.name || raw.name,
+          webwork: true,
+          visible: 1,
+          uservisible: 1,
+        }, course, siteUrl))
+      }
+    }
+    return { entries, status }
+  }
+
+  async function discoverWebworkEntries(session, courses, refresh = false) {
+    const contentsList = []
+    const failed = new Set()
+    for (const course of Array.isArray(courses) ? courses : []) {
+      const courseId = Number(course && course.id)
+      if (!(courseId > 0)) continue
+      try {
+        contentsList.push(await getContents(session, courseId, refresh))
+      } catch (error) {
+        if (isFatalAuthError(error)) throw error
+        // One inaccessible course must not hide the other courses' entries.
+        failed.add(courseId)
+      }
+    }
+    return loadWebworkEntries(session, courses, contentsList, failed, refresh)
   }
 
   async function loadContents(body) {
@@ -1313,8 +1502,17 @@ export function createService({
     const quizzes = []
     const submissions = {}
     const contentsList = []
-    const diagnostics = { gradesUnavailable: [], assignmentsUnavailable: [], quizzesUnavailable: [], submissionUnavailable: 0, reviewPdfUnavailable: [] }
+    const diagnostics = {
+      gradesUnavailable: [],
+      assignmentsUnavailable: [],
+      quizzesUnavailable: [],
+      contentsUnavailable: [],
+      submissionUnavailable: 0,
+      reviewPdfUnavailable: [],
+      webworkEntries: 'ok',
+    }
     const failNote = (error) => publicMessage(error, 'Moodle 未启用此查询能力')
+    const contentsFailed = new Set()
     for (const course of courses) {
       const courseId = Number(course.id)
       const [gradeResult, assignmentResult, quizResult, contentsResult] = await Promise.allSettled([
@@ -1323,11 +1521,17 @@ export function createService({
         connection.quizzes(session.token, courseId),
         getContents(session, courseId, refresh && !reuseContents),
       ])
-      if (contentsResult.status === 'fulfilled') contentsList.push(contentsResult.value)
+      if (contentsResult.status === 'fulfilled') {
+        contentsList.push(contentsResult.value)
+      } else {
+        if (isFatalAuthError(contentsResult.reason)) throw contentsResult.reason
+        contentsFailed.add(courseId)
+        diagnostics.contentsUnavailable.push((course.shortname || course.fullname || courseId) + '：' + failNote(contentsResult.reason))
+      }
       if (gradeResult.status === 'fulfilled') {
         grades.push(normalizeGradeReport(courseId, gradeResult.value, userId))
       } else {
-        if (gradeResult.reason instanceof HttpError && gradeResult.reason.status === 401) throw gradeResult.reason
+        if (isFatalAuthError(gradeResult.reason)) throw gradeResult.reason
         diagnostics.gradesUnavailable.push((course.shortname || course.fullname || courseId) + '：' + failNote(gradeResult.reason))
       }
       let courseAssignments = []
@@ -1335,13 +1539,13 @@ export function createService({
         courseAssignments = normalizeAssignments({ courses: [{ id: courseId, assignments: assignmentResult.value.courses?.[0]?.assignments || assignmentResult.value.courses?.flatMap((entry) => entry.assignments || []) || [] }] })
         assignments.push(...courseAssignments)
       } else {
-        if (assignmentResult.reason instanceof HttpError && assignmentResult.reason.status === 401) throw assignmentResult.reason
+        if (isFatalAuthError(assignmentResult.reason)) throw assignmentResult.reason
         diagnostics.assignmentsUnavailable.push((course.shortname || course.fullname || courseId) + '：' + failNote(assignmentResult.reason))
       }
       if (quizResult.status === 'fulfilled') {
         quizzes.push(...normalizeQuizzes(courseId, quizResult.value))
       } else {
-        if (quizResult.reason instanceof HttpError && quizResult.reason.status === 401) throw quizResult.reason
+        if (isFatalAuthError(quizResult.reason)) throw quizResult.reason
         diagnostics.quizzesUnavailable.push((course.shortname || course.fullname || courseId) + '：' + failNote(quizResult.reason))
       }
       await mapLimit(courseAssignments, 4, async (assignment) => {
@@ -1352,11 +1556,13 @@ export function createService({
           status.feedbackFiles = normalizeSubmissionFiles(status.feedbackFiles, siteUrl, assignment, course)
           submissions[String(assignment.id)] = status
         } catch (error) {
-          if (error instanceof HttpError && error.status === 401) throw error
+          if (isFatalAuthError(error)) throw error
           diagnostics.submissionUnavailable += 1
         }
       })
     }
+    const webwork = await loadWebworkEntries(session, courses, contentsList, contentsFailed, refresh)
+    diagnostics.webworkEntries = webwork.status
     const generatedReviews = await syncQuizReviewPdfs(session, quizzes, courses, diagnostics)
     const built = buildSubscriptionCatalog({ courses, contentsList, assignments, submissions, nowSeconds: nowSeconds() })
     // Review PDFs are real generated files in the explicit subscription catalog.
@@ -1451,6 +1657,7 @@ export function createService({
         } : null,
       }
     })
+    data.webworkEntries = webwork.entries
     data.termLabel = (courses[0] && courses[0].termLabel) || ''
     if (normalizePreferences(state.preferences).semesterScope === scope) {
       analyticsCache = { owner, at: nowMs(), data, scope }
@@ -1693,7 +1900,7 @@ export function createService({
 
   async function setIgnored(body) {
     const ids = cleanIgnored(body && body.ids)
-    const incoming = cleanIgnoredSnapshots(body && body.events)
+    const incoming = cleanIgnoredSnapshots(body && body.events, siteUrl)
     const keep = new Set(ids)
     await commitState((latest) => {
       const byId = new Map((latest.ignoredSnapshots || []).map((item) => [item.id, item]))
@@ -1708,14 +1915,21 @@ export function createService({
 
   async function autoScan(session, now) {
     const courses = await getCourses(session, true)
-    return collectSchedule({
+    const webwork = await discoverWebworkEntries(session, courses, false)
+    const result = await collectSchedule({
       connection,
       session,
       courses,
       nowSeconds: now,
       toSeconds: now + 180 * DAY_SECONDS,
       mode: scanCache.mode || '',
+      webworkEntries: webwork.entries,
     })
+    return {
+      ...result,
+      webworkEntries: webwork.entries,
+      webworkEntriesStatus: webwork.status,
+    }
   }
 
   async function events(url) {
@@ -1732,6 +1946,8 @@ export function createService({
     const force = url.searchParams.get('refresh') === '1'
     const scope = normalizePreferences(state.preferences).semesterScope
     let scanned = false
+    let scannedEntries = null
+    let entriesStatus = scanCache.webworkEntriesStatus || ''
     if (force || scanCache.owner !== owner || scanCache.scope !== scope || nowMs() - scanCache.at >= scanIntervalMs) {
       const result = await autoScan(session, now)
       scanCache = {
@@ -1741,7 +1957,10 @@ export function createService({
         diagnostics: result.diagnostics,
         mode: result.mode,
         scope,
+        webworkEntriesStatus: result.webworkEntriesStatus || 'ok',
       }
+      scannedEntries = Array.isArray(result.webworkEntries) ? result.webworkEntries : []
+      entriesStatus = result.webworkEntriesStatus || 'ok'
       scanned = true
     } else {
       await getCourses(session)
@@ -1749,15 +1968,24 @@ export function createService({
 
     const courses = await getCourses(session)
     let deadlineEvents = []
+    let webworkEntries = scanned ? scannedEntries : null
     try {
       const analytics = await getAnalytics(false)
+      if (Array.isArray(analytics.webworkEntries)) {
+        webworkEntries = mergeWebworkEntryLists(webworkEntries || [], analytics.webworkEntries)
+      }
+      if (analytics.diagnostics && analytics.diagnostics.webworkEntries) {
+        entriesStatus = analytics.diagnostics.webworkEntries
+      }
       for (const report of analytics.courses || []) {
+        const courseId = Math.floor(Number(report.id) || 0)
         for (const assignment of report.assignments || []) {
           if (!(Number(assignment.dueDate) > 0)) continue
           deadlineEvents.push({
             id: 'deadline-assign-' + assignment.id,
             name: assignment.name,
             timesort: Number(assignment.dueDate),
+            courseId,
             course: report.name,
             action: '作业截止',
             state: assignment.state || '',
@@ -1773,6 +2001,7 @@ export function createService({
             id: 'deadline-quiz-' + quiz.id,
             name: quiz.name,
             timesort: Number(quiz.timeClose),
+            courseId,
             course: report.name,
             action: '测验截止',
             state: 'unknown',
@@ -1783,8 +2012,17 @@ export function createService({
           })
         }
       }
-    } catch {
+    } catch (error) {
+      if (isFatalAuthError(error)) throw error
       // Gradebook availability must never stop the timetable and reminders.
+    }
+    if (webworkEntries === null) {
+      // Analytics normally already indexed these bundles. If any unrelated
+      // grade/quiz service failed early, reuse cached contents and finish
+      // indexing the remaining courses without accessing the external tool.
+      const discovered = await discoverWebworkEntries(session, courses, false)
+      webworkEntries = discovered.entries
+      entriesStatus = discovered.status
     }
     const manual = state.manualEvents.map((item) => ({
       ...item,
@@ -1792,7 +2030,7 @@ export function createService({
       action: '',
       kind: 'manual',
     }))
-    const allMerged = mergeScheduleEvents(scanCache.events, deadlineEvents, manual, [])
+    const allMerged = mergeScheduleEvents(linkWebworkEvents(scanCache.events, webworkEntries), deadlineEvents, [], manual)
     let merged = allMerged.filter((event) => event.timesort >= from && event.timesort <= to)
     let ignoredSnapshots = state.ignoredSnapshots.slice()
     let ignoredIds = state.ignoredEvents.slice()
@@ -1802,16 +2040,17 @@ export function createService({
       const stillActive = new Set()
       const nextSnapshots = []
       for (const snapshot of ignoredSnapshots) {
-        const item = cleanIgnoredSnapshots([snapshot])[0]
+        const item = cleanIgnoredSnapshots([snapshot], siteUrl)[0]
         if (!item) { changed = true; continue }
         const fresh = byId.get(item.id)
         if (fresh) {
           const updated = {
             ...item,
             name: String(fresh.name || item.name),
+            courseId: Math.floor(Number(fresh.courseId) || item.courseId || 0),
             course: String(fresh.course || item.course),
             timesort: Math.floor(Number(fresh.timesort) || item.timesort),
-            url: fresh.url ? String(fresh.url) : item.url,
+            url: String(fresh.url || ''),
             kind: fresh.kind || item.kind,
             action: fresh.action || item.action,
             // Submitted/graded work stops reminding but its record stays here
@@ -1820,7 +2059,8 @@ export function createService({
             state: String(fresh.state || ''),
           }
           if (updated.completed !== item.completed || updated.state !== item.state ||
-              updated.name !== item.name || updated.timesort !== item.timesort || updated.url !== item.url) changed = true
+              updated.name !== item.name || updated.timesort !== item.timesort || updated.url !== item.url ||
+              updated.courseId !== item.courseId) changed = true
           nextSnapshots.push(updated)
         } else {
           // Lack of a fresh Moodle record is not proof that a task is done.
@@ -1845,14 +2085,14 @@ export function createService({
       from,
       to,
       mode: scanCache.mode,
-      sources: scanCache.diagnostics,
+      sources: { ...scanCache.diagnostics, webworkEntries: entriesStatus || 'ok' },
+      webworkEntries,
       fetchedAt: scanCache.at,
       cached: !scanned,
       events: merged,
       ignored: activeIgnored,
     }
   }
-
   function syncSnapshot() {
     return {
       ...syncState,
