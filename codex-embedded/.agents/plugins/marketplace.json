@@ -1,0 +1,20 @@
+{
+  "name": "gtiit-embedded-local",
+  "interface": {
+    "displayName": "GTIIT Studio"
+  },
+  "plugins": [
+    {
+      "name": "gtiit-studio",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gtiit-studio"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
