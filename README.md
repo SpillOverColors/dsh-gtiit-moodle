@@ -49,6 +49,35 @@
 
 [Codex 手动安装与登录说明](./codex-embedded/README.md) · [DSH 功能介绍](./INTRODUCTION.md)
 
+## 1.2.13 Codex 版支持范围
+
+Codex 版是独立的 Windows Codex 插件，版本号与 DSH 版本线分开维护。当前已支持：
+
+- Codex 插件面板启动，以及 Moodle 课程、课程资料、下载库、订阅和自动下载。
+- Moodle 日程、DDL 筛选、忽略 / 恢复、`.ics` 导出和学情分析。
+- Moodle 官方登录和 MFA。Moodle 与 WeBWorK 共用同一个默认 Edge / Chrome 专用窗口。
+- 登录后自动读取 WeBWorK，也可以在「日程」手动点击「刷新 WeBWorK」。只读取可见的 Open Assignments 截止时间，按课程号核对后合并到日程。
+- Student GPA、学分、排名和出勤。每周核对每门课实际列出的 L / T / Lab / Workshop 分类及实到、应到次数。
+- Student 完整数据使用 Windows DPAPI 加密保存在本机。冷启动读取本地记录，只有「刷新 Student」才重新访问门户。
+- 学情分析、错题复习、教师反馈、Review PDF、资料学习交接和 Windows 本机 Outlook 邮件摘要。
+
+## 两个版本的差异
+
+| 功能 | DSH 1.3.0 | Codex 1.2.13 |
+| --- | --- | --- |
+| 运行平台 | DeepSeek Harness，Windows / macOS | Codex，Windows |
+| Moodle 登录 | DSH 登录流程 | 默认 Edge / Chrome 专用窗口 |
+| WeBWorK | 从对应 Moodle 课程入口自动核对 | 同一专用窗口自动读取，也可手动刷新 |
+| Student | DSH 门户流程 | 外部 Edge / Chrome，DPAPI 本地缓存 |
+| 讲义回复导出 PDF | 支持 | 尚未包含此功能 |
+| Outlook 摘要 | Windows 支持 | Windows 本机流程支持 |
+| 安装方式 | DSH 安装器 / DSH CLI | Codex 本地插件市场 |
+| Vibe Study | 完整发布包可随包安装 | 不包含 DSH 的独立 Vibe Study 安装包 |
+
+Codex 1.2.13 不支持 macOS，不使用 DSH 内置浏览器、DSH 插件安装器或 DSH 插件中心。两个版本都不会代交 WeBWorK 作业、写入真实日历或绕过学校登录、验证码和权限检查。
+
+DSH 1.3.0 相比原作者的 DSH 1.2.0，主要新增 **WeBWorK 截止时间核对、课程号精确匹配、部分读取和登录失败保护，以及已完成 GTIIT 讲义回复导出本地 PDF**。原有的 GPA、出勤、课程资料、订阅、DDL、错题复习、Outlook 摘要和 AI 学习功能继续保留。
+
 ## 日常使用
 
 | 想做什么 | 操作 |
