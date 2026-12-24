@@ -1,0 +1,16 @@
+{
+  "name": "gtiit-studio",
+  "version": "1.2.13",
+  "description": "GTIIT Moodle in Codex. Embedded course, schedule, WeBWorK and learning panel with shared external Moodle and WeBWorK session.",
+  "license": "MIT",
+  "interface": {
+    "displayName": "GTIIT",
+    "shortDescription": "课程、日程、WeBWorK 和学习资料",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "启动 GTIIT 插件"
+    ]
+  },
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/"
+}

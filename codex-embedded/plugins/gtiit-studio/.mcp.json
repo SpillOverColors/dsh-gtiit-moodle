@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "gtiit-studio": {
+      "command": "node",
+      "args": [
+        "./server.mjs"
+      ],
+      "cwd": "."
+    }
+  }
+}

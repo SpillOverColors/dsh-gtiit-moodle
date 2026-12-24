@@ -1,0 +1,31 @@
+:root{--dsw-alias-bg-base:white;--dsw-alias-bg-layer-1:#f7f8fa;--dsw-alias-bg-layer-2:#eef2f7;--dsw-alias-border-l1:#e5e8ed;--dsw-alias-border-l2:#ccd2dc;--dsw-alias-brand-primary:#155dc1;--dsw-alias-label-primary:#15181f;--dsw-alias-label-secondary:#606977;--dsw-alias-state-error-primary:#b52c20;--dsw-alias-state-success-primary:#167147;--dsw-alias-state-warn-primary:#b46000}
+body,html,#app{margin:0;height:100%;font:14px "Segoe UI","Microsoft YaHei",sans-serif;color:var(--dsw-alias-label-primary)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default}
+#app .dsh-gtiit-tabs{max-width:calc(100% - 56px);overflow-x:auto;flex-shrink:0}#app .dsh-gtiit-tab{white-space:nowrap}
+#portal{position:fixed;inset:0;background:white;z-index:5000;display:flex;flex-direction:column}
+#portal header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #ddd}
+#portal button{padding:7px 15px;border:1px solid #ccd2dc;border-radius:8px;background:white}#portal webview{flex:1}
+#portal[hidden]{display:none}body,html,#app{height:100vh;min-height:380px}body{overflow:hidden}*{box-sizing:border-box}
+#app .dsh-gtiit-header{padding:14px 16px 10px}#app .dsh-gtiit-body{padding:10px 16px 24px}
+#app .dsh-gtiit-tabs{margin:0 12px 8px;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap}
+#app .dsh-gtiit-tab{padding:6px 10px}
+.connect{margin:24px auto;max-width:420px;padding:22px;border:1px solid #dce3ed;border-radius:18px;background:#f8faff;line-height:1.7}
+.connect h2{font-size:20px;margin:0 0 8px}.connect p{font-size:14px;color:#455776}
+.connect button,dialog button{border:none;border-radius:9px;padding:10px 16px;background:#155dc1;color:white;font-weight:600}
+dialog{border:1px solid #dce3ed;border-radius:16px;width:min(94%,600px)}dialog textarea{width:100%;height:45vh}dialog footer{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+@media(max-width:560px){#app .dsh-gtiit-user{max-width:100px}#app .dsh-gtiit-header{flex-wrap:wrap}#app .dsh-gtiit-tab{padding:6px 8px}#app .dsh-gtiit-sched-filters{flex-wrap:wrap}#app .dsh-gtiit-body{padding:6px 10px 18px}#app .dsh-gtiit-sched-filter select{max-width:220px}}
+
+/* In-panel Moodle SSO state machine (1.2.0) */
+.connect{max-width:468px;margin:30px auto;padding:24px;border:1px solid #e1e6ee;border-radius:16px;background:#fff;box-shadow:0 10px 30px rgba(21,40,70,.06);color:#192637;line-height:1.7}
+.connect h2{font-size:20px;font-weight:680;letter-spacing:-.01em;margin:0 0 8px}
+.connect>p{font-size:13.5px;color:#566579;margin:0 0 16px}
+.connect .connect-primary{display:block;width:100%;margin:4px 0 0;padding:11px 18px;border:0;border-radius:10px;background:#155dc1;color:#fff;font-weight:650;box-shadow:0 2px 6px rgba(21,93,193,.2)}
+.connect .connect-primary:disabled{opacity:.62;box-shadow:none}
+.connect .connect-wait{display:flex;flex-direction:column;gap:10px}
+.connect .connect-progress{display:flex;align-items:center;gap:9px;font-size:14px;color:#192637}
+.connect .connect-dot{width:9px;height:9px;border-radius:50%;background:#155dc1;box-shadow:0 0 0 4px rgba(21,93,193,.12);animation:gtiit-connect-pulse 1.4s ease-in-out infinite;flex:0 0 auto}
+@keyframes gtiit-connect-pulse{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+.connect .connect-steps{margin:0;padding:0 0 0 20px;font-size:13px;color:#455776;line-height:1.75}
+.connect .connect-actions{display:flex;gap:10px;margin-top:2px}
+.connect .connect-secondary{flex:0 0 auto;padding:8px 16px;border:1px solid #c9d5e5;border-radius:9px;background:#fff;color:#155dc1;font-weight:600}
+.connect .connect-error{margin:12px 0 0;padding:9px 11px;border:1px solid #e7b4ad;border-radius:9px;background:#fff7f6;color:#9d2d22;font-size:13px}
