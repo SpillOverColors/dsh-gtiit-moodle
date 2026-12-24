@@ -1,199 +1,91 @@
-# GTIIT Moodle · DeepSeek Harness 插件 · v1.2.0
+# GTIIT Moodle
 
-> **把学生门户、Moodle、Outlook 和 AI 学习助教，放进一个真正懂你的学习工作台。**
+在 **DeepSeek Harness（DSH）** 或 **Codex** 里查看广东以色列理工学院的课程、作业截止时间和出勤记录。
 
-GTIIT Moodle 是为广东以色列理工学院（GTIIT）同学打造的 DeepSeek Harness 桌面插件：在 DSH 左侧栏固定一个 **GTIIT** 入口，把「查学情 → 收资料 → 追 DDL → 看反馈 → 补错题 → 用 AI 学习」放进同一个界面。插件以 [Langlijun666/dsh-xmum-moodle](https://github.com/Langlijun666/dsh-xmum-moodle) 为开源参照，针对 GTIIT 官方学生门户和 `https://moodle.gtiit.edu.cn/moodle` 做了适配，并增加了本地 Outlook 简报和 Vibe Study / DSH 学习交接。
+<table>
+  <tr>
+    <th width="50%">DeepSeek Harness</th>
+    <th width="50%">Codex</th>
+  </tr>
+  <tr>
+    <td align="center">Windows · macOS</td>
+    <td align="center">Windows</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <!-- download:dsh -->
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.0/dsh-gtiit-moodle-1.3.0.zip"><img src="./.github/downloads/dsh.svg" width="174" alt="下载 DSH 版 ZIP"></a><br>
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.0">v1.3.0</a> · <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.0/dsh-gtiit-moodle-1.3.0.zip.sha256.txt">SHA-256</a>
+      <!-- /download:dsh -->
+    </td>
+    <td align="center" valign="top">
+      <!-- download:codex -->
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/codex-v1.2.13/gtiit-codex-1.2.13.zip"><img src="./.github/downloads/codex.svg" width="174" alt="下载 Codex 版 ZIP"></a><br>
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/codex-v1.2.13">v1.2.13</a> · <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/codex-v1.2.13/gtiit-codex-1.2.13.zip.sha256.txt">SHA-256</a>
+      <!-- /download:codex -->
+    </td>
+  </tr>
+</table>
 
-当前为 **v1.2.0 正式版**。本版新增 **macOS 兼容**：Windows 上继续提供完整功能；macOS 上支持 GTIIT 门户、Moodle 课程与文件、订阅下载、DDL、学情分析、错题复习和 Vibe Study / DSH 学习交接。**Outlook 邮件摘要仍仅支持 Windows，macOS 会自动隐藏邮件入口并说明原因。** 想快速了解产品亮点、设计理念与使用场景，请先读 **[插件介绍（INTRODUCTION.md）](./INTRODUCTION.md)**。
+按桌面应用选择一个版本，**完整解压 ZIP** 后再安装。Source code 不含双击安装入口。[查看所有版本](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases)
 
-> 完整发布包还包含 **Vibe Study 2.0.1** 及离线安装依赖。两者分开安装、分开声明；GTIIT 只在使用学习交接功能时调用当前学习环境中的 Vibe Study 或 DSH 讲义服务。
+## 安装和首次登录
 
-### 为什么值得安装
-| 你遇到的问题 | GTIIT Moodle 的答案 |
+### DeepSeek Harness
+
+1. 先启动一次 DeepSeek Harness，等桌面配置初始化后完全退出。
+2. **Windows** 用户双击 `Install-DSH.cmd`。**macOS** 用户安装 Node.js 18 或更高版本，在解压目录打开终端，运行 `node install.mjs --force`。
+3. 重开 DSH，在插件中心确认 GTIIT 已启用，点击侧栏的 **GTIIT**。用学校邮箱和 Moodle 密码登录。若账号仅支持 Office 365 单点登录，DSH 的密码登录将不可用。Windows 用户可使用 Codex 版。
+4. 需要查看 GPA 和出勤时，点击 **连接门户**，在 DSH 右侧浏览器登录。回到总览，点 **读取最新门户数据**。
+
+**已有 Vibe Study？** 默认安装会同时更新 GTIIT 和随包的 Vibe Study。若要保留现有版本，请按解压目录中的 README 单独安装 GTIIT。首次使用 Vibe Study 前，先在 DSH 中运行 `/learn`。
+
+### Codex
+
+1. 安装支持插件的 Windows 版 Codex 和 Node.js 24。将默认浏览器设为 Edge 或 Chrome。
+2. 将整个解压目录放在固定位置，双击 `Install-Codex.cmd`。**安装后请保留这个目录**，Codex 会把它作为本地插件市场。
+3. 重启 Codex，新建对话，输入 **启动 GTIIT 插件**。点击 **连接 GTIIT Moodle**，在弹出的专用窗口完成学校登录和多因素验证。如出现「打开应用」，确认后回到面板。
+4. 首次查看出勤时，点 **连接 Student**，在独立窗口登录。首次完整读取后，启动插件时只读取 Student 本地记录。要获取新数据，请点 **刷新 Student**。
+
+[Codex 手动安装与登录说明](./codex-embedded/README.md) · [DSH 功能介绍](./INTRODUCTION.md)
+
+## 日常使用
+
+| 想做什么 | 操作 |
 | --- | --- |
-| 成绩、排名、出勤分在不同系统 | **总览**一屏显示门户官方指标与本学期出勤，并保留重启后仍可看的离线快照 |
-| 怕错过作业、测验和考试 | **日程**统一汇总 DDL，提供倒计时、筛选、忽略 / 恢复和 `.ics` 导出 |
-| 课件太散、版本太多 | **订阅**可设「自动订阅本节新增资料组」，持续跟随新作业和复习资料；新文件自动下载，本地按「学期 / 课程 / 章节」保存 |
-| 下载后乱成一团 | **下载库**按资料类型和文件格式归类、筛选，支持缺失修复与本地打开 |
-| 错了只知道分数，不知道错在哪 | **错题复习**给出原题、真实分数、教师反馈、批改附件与网页作业 Review PDF |
-| 想用 AI，却要反复上传和解释材料 | 选好资料或错题，一键交给 Vibe Study 或创建 DSH 讲义，并**自动新建学习对话** |
-| 邮箱消息太多（Windows） | **邮件**只读本机 Outlook，由 DSH 当前模型把英文邮件译为简洁中文摘要、要点和待办；macOS 自动隐藏 Windows 专用邮件功能 |
-| 担心第三方插件偷数据 | 本地优先：密码进 DSH 凭据库，门户令牌只在内存；摘要只保存核验后的短结果与哈希 |
+| 看这周要交什么 | 在「日程」按课程筛选作业、测验和考试，按北京时间查看截止时间。可导出 `.ics` 文件，自行导入日历。 |
+| 核对 WeBWorK | DSH 进入「日程」后通过内置浏览器核对。Codex 登录或恢复 Moodle 会话后自动核对，也可以点「刷新 WeBWorK」。 |
+| 下载课程资料 | 在「订阅」勾选需要的资料组，在「下载库」打开文件。想持续跟进某章，勾选「自动订阅本节新增资料组」。 |
+| 看错题与反馈 | 在 Moodle 已允许查看反馈的前提下，打开 Review PDF，结合教师批注进行错题复习。 |
+| 导出 DSH 讲义 | 用 GTIIT 创建讲义，等回复生成完毕，点「导出讲义 PDF」。本机需安装 Chrome、Edge 或 Chromium。 |
+| 看学校邮件 | Windows 上可读取本机 Outlook 邮件并生成摘要。macOS 版不提供该入口。 |
 
-## 工作台一览
+### 订阅会下载哪些文件？
 
-主标签顺序：**总览 / 日程 / 学习 / 邮件 / 排课 / 订阅 / 下载库 / 设置**。
+已订阅资料的自动同步固定开启，只检查已选范围内的新增和更新文件，不会擅自按教授、格式或文件类型筛选。可以单独取消某个资料组，关闭规则也不会取消现有订阅。旧版中整节资料组全部勾选的记录会迁移为持续规则。只选了部分资料组的章节保留原选择。
 
-### 总览：学业仪表盘
+## 常见问题
 
-- 第一屏先给出四项学生门户官方指标：**Overall GPA、Success Rate、累计已获学分、Cohort Rank**。官方未公布时显示 `—`，不写成 0。
-- **本学期出勤**按上海时间只统计截至今天已开始的周次，不把未来周算作缺勤；显示实际出勤、应出勤、缺勤次数，并按课程展开。大号总出勤率和各课程百分比会按风险着色（绿 / 黄 / 红），进度条保持简洁黑色。
-- 汇总**即将到来的 DDL**；有临近项目时在页面顶部显示提醒，可直接进入日程。
-- 每次门户同步**完整且无失败项**时，才更新本机 `portalSnapshot`。门户未连接或 DSH 重启后展示上次同步的数据，并明确注明「门户未连接」「上次同步…」「可能不是最新」。
-- 右上角「连接门户」由用户点击后切回当前对话并打开 **DSH 右侧内置浏览器**的学生门户；用户本人在官方页面完成登录，回到总览后再点「读取最新门户数据」。插件不读取或导出浏览器 Cookie / 密码。
-- 出勤卡片下方是**已订阅项目简览**，可以快速回顾已选资料组并进入订阅管理。
+**进入 Moodle 了，为什么 Codex 面板还在等？**
 
-### 日程与 DDL：截止日期雷达
+请回到插件打开的专用浏览器窗口，检查是否需要确认「打开应用」。面板要收到本机回调才会完成连接。请求过期后重新点「连接 GTIIT Moodle」，无需复制登录链接到聊天。
 
-- 合并 Moodle 作业、测验、考试与活动截止时间，并区分「待截止 / 待参加 / 已过期」等状态；普通课程安排、手动事件另列。
-- 全部按 `Asia/Shanghai` 展示，支持按课程、状态筛选，按「紧急 DDL / 七天内 / 之后 / 已过期」等分组与倒计时；组内可展开查看更多。
-- **包括紧急 DDL 在内，每条提醒都可单独忽略**；未完成且已忽略的项目可在设置中恢复或全部恢复。`一键扫描`当前为保留入口，点击会提示功能尚未开放。
-- 支持导出标准 **`.ics`**。不申请 Microsoft To Do 授权，也不伪称同步到 To Do。
+**为什么 Student 出勤和网页不同？**
 
-### 学习：从资料到反馈，再到真正的理解
+先看上次更新时间。Codex 的普通「刷新」只更新 Moodle。点击「刷新 Student」后，插件逐周核对每门课实际列出的课型和实到、应到次数。读取不完整时保留上次完整记录。DSH 重启后如需重新验证，请在内置浏览器登录门户。
 
-学习区包含「学习资料」和「错题复习」两个子页。
+**日程里没有某项 WeBWorK 作业怎么办？**
 
-**学习资料**
-- 只列出已订阅且实际下载到本机的文件，按课程和资料组组织；显示已下载数量、文件大小和学习状态。
-- 可勾选单个文件或「全选本组已下载文件」，再选择：
-  - **用已勾选的资料开始学习**：交给 Vibe Study 氛围学习；默认语言 English，可在设置改为中文或中英双语；
-  - **创建讲义**：让 DSH 基于本地资料生成结构化课程讲义；默认中英双语，同样可配置。
-- 点击文件名会确保文件在本地，然后交给系统默认程序打开。交给学习引擎的是本机文件路径，不是登录令牌。
+先从 Moodle 对应课程进入 WeBWorK，核对作业是否开放、是否有明确的截止时间。课程编号无法匹配或页面没有加载完整时，以课程原页为准。插件不会把开放时间当成截止时间，也不会代交作业。
 
-**错题复习**
-- 用成绩、教师评语、原文作答、批改附件等**真实证据**呈现需要巩固的内容；分数已隐藏或尚未公布时不会当作零分，也不猜测教师未写出的失分原因。
-- 每条证据展示原作业 / 题干、分数、教师反馈 / 原文、批改附件；教师评语缺失时明确说明。网页作业还会展示已读取的 Review 概要及生成的 Review PDF。
-- 点击批改附件时通过插件受信任接口按需下载，再由系统程序打开，避免向页面暴露裸 Moodle 文件链接。
-- 勾选想复习的错题后开始学习，会把**原题、已公布成绩、教师反馈、批改附件及 Quiz Review 证据**一并交接给学习引擎（默认英语，可在设置调整）。
+## 隐私与数据
 
-### 网页作业 Review：把只能在线点开的反馈变成可学习材料
+- **DSH** 可选择把 Moodle 凭据保存在本机凭据库。Student 离线快照以明文保存在本机设置文件中，包含成绩、学分及出勤摘要，可在设置中清除。
+- **Codex** 使用 Windows DPAPI 加密保存 Moodle 会话和 Student 完整记录。浏览器单独管理网页登录状态。断开 Student 后本地记录仍会保留。
+- **邮件与学习资料** 使用 DSH 模型生成简报或发起学习时，选中的内容可能由当前配置的模型服务处理。请先核对要交给模型的内容。请勿在 Issue、聊天或日志中公开验证码、登录回调链接、凭据或个人成绩。
 
-- 对允许查看 Review 的 Moodle Quiz，读取题目、你的作答、成绩和教师反馈，在本地排版为 PDF。
-- 生成的 Review PDF 进入订阅目录的「网页作业 Review」，可用于学习、查看、下载和错题复习。
-- **所有学习入口都会先新建一条 DSH 对话**，再交接学习资料或错题；不会续写当前任务的长对话。
-- Review PDF 由本机 Edge / Chrome 无头打印；若教师未开放 Review、作答不可查看或本机打印失败，只报告不可用并给出诊断，不编造内容、不绕过权限。
+## 版本与源码
 
-### 邮件：只读 Outlook 的 AI 简报（仅 Windows）
+DSH 从 [v1.2.0](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.2.0) 起支持 macOS，[v1.3.0](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.0) 新增 WeBWorK 核对和讲义 PDF 导出。DSH 源码位于仓库根目录，Codex 源码位于 [codex-embedded](./codex-embedded/)。两个版本各自打包，下载入口按各自的稳定版更新。
 
-- **平台范围**：本功能依赖 Windows 的经典 Outlook COM 或新版 Outlook Windows UI Automation，仅支持 Windows；macOS 和 Linux 会自动隐藏邮件标签、邮件定时任务与邮件诊断，不影响其他功能。插件不会读取 Apple Mail、Outlook for Mac 或其他邮箱。
-- 在 Windows 上只读取本机已登录 Outlook 的收件箱信息和可读纯文本正文：优先使用运行中的经典 Outlook（COM），否则使用新版 Outlook 的 Windows UI Automation 阅读窗格。**不发送、不删除、不移动、不标记已读、不打开附件，也不使用 Microsoft Graph。**
-- **由 DSH 当前模型分析**：手动摘要跟随当前对话所选模型，定时摘要使用 DSH 默认模型；不需要为邮件另配 API key。英文邮件会被理解、译为中文并简明提炼**内容总结、要点、待办与截止时间**，保留网址、日期等事实原样。
-- 模型结果必须通过严格字段校验和**原文逐字证据核对**；超时、截断、格式或证据不合格时，逐封回退到本地确定性规则并显示 `DSH_FALLBACK`，不会把未核实内容当作模型摘要保存。
-- **手动 24 小时摘要**：「立即读取并生成摘要」固定扫描最近 24 小时，不会擅自扩大到 7 天。
-- **自定义历史摘要**：在邮件页选择北京时间起止（如过去两天），或点「重置为过去 48 小时」；范围最长 366 天，受设置的最大邮件数约束。历史摘要可逐条删除或清空全部，不会删除 Outlook 原邮件。
-- 可在**设置**打开每日自动摘要、选择北京时间、最多邮件数、保留天数，以及 Outlook 未打开时是否允许尝试启动新版 Outlook。自动摘要错过的周期会补读最近 7 天的邮件。
-- 摘要只保存元数据、已核对短摘要、要点、短证据、正文哈希和不含正文的分析缓存；不另存独立完整原始正文 / HTML。短邮件摘要中的句子可能与原文重合。
-
-### 排课：为下一步留好的位置
-
-- 「排课」位于「邮件」之后，目前只显示「排课功能开发中」；它不会影响其他功能的正常使用。
-
-### 订阅：只学自己真正需要的资料
-
-- 目录按所选**学期范围**、课程、Moodle 原始章节与资料顺序排列；默认只看当前学期，也可以扩大到最近 2 / 4 个学期或全部已识别学期。
-- 勾选单个资料组只订阅该组当前的内容。章节里的 **「自动订阅本节新增资料组」** 是持续生效的规则：开启时会订阅本节当前资料组，以后**同一门课、同一个 Moodle 章节**新增的作业、Review PDF 或其他资料组会自动勾选并按下载偏好下载；不是只对眼前几项做一次全选。
-- 规则的匹配优先使用 Moodle 章节 ID（改章节名不会让规则失效），没有真实章节 ID 的网页作业 Review 使用「课程 + 章节名」识别。规则不会跨课程生效。
-- 开启规则后仍可单独取消某个资料组；这个明确的取消会被记住，后续同步不会把该组按规则重新勾选。关闭规则只停止追踪未来新增，不会取消当前已选资料组或删除已下载文件；重新开启规则会覆盖本节当前资料组。
-- 升级时会自动把旧版中「整节资料组全部已勾选」的选择迁移为一条持续规则；只勾了一个资料组、部分勾选或旧版草稿中的隐含推荐不会自动升级为规则。规则只影响订阅与下载，仍需到「学习」手动勾选要交给 AI 的具体文件。
-- 资料组旁的「展开 / 收起」是轻量文字按钮，只用于预览组内文件和按需打开，不代表订阅。
-- **自动同步固定开启**：DSH 启动时立即检查，之后每天检查一次。它只下载已订阅资料组中的新文件或远端已更新文件，不会擅自按教授、格式或文件类型筛选你订阅的内容；也不提供按教授 / 格式过滤的旧下载偏好。
-- 取消订阅不会删除已下载文件，旧文件仍可留在本地或在下载库查看。
-
-### 下载库：只列真实存在的文件
-
-- 按资料类型分组：**考试、实验、作业、课件、资料、其他**；并可进一步按 **PDF、PPT 演示、Word / 文档、Excel / 表格、音频、视频、图片、压缩包、其他格式** 筛选。
-- 每项记录完整来源线索：学期、课程、所在章节、下载时间和文件大小；可打开文件、定位文件夹。
-- 提供「修复」：清理失效记录，并补下载已订阅但缺失的文件；只列真实存在的本地文件。点击文件名可在缺失时按需重新下载并用系统默认程序打开。
-
-### 设置：把常用选项收在一处
-
-- **同步与学习范围**：选择学期范围，影响总览课程、订阅目录、错题复习和后续自动下载；切换不会删除旧文件。
-- **DDL 提醒**：提前 24 小时、48 小时、72 小时（默认）或 168 小时显示。
-- **学习语言**：分别设置 Vibe Study 学习语言（含错题学习）与 DSH 讲义输出语言（含错题讲义）。
-- **邮件每日摘要**：开关、北京时间、最多邮件数、保留天数、是否等待启动新版 Outlook，以及「测试当前 DSH 模型」。
-- **门户本地快照**：查看说明并一键清除；之后需再次成功完整同步才会重建。
-- **下载目录**：选择目录、恢复默认或手动填写绝对路径，实时打开文件夹。
-- **忽略的 DDL**：查看并逐条或全部恢复已忽略且未完成的提醒。
-
-## 安装与升级到 v1.2.0
-
-推荐使用完整发布包 `dsh-gtiit-moodle-1.2.0.zip`。解压整个 ZIP 后：
-
-### Windows
-
-在解压目录打开 PowerShell：
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\install.ps1 -DryRun   # 只预览安装命令，不改动任何东西
-.\install.ps1 -Force    # 安装 / 升级本包内两个组件
-```
-
-- 默认管理 `desktop` profile；其他 profile 用 `-Profile 名称`，DSH 不在默认位置时用 `-DshPath "C:\...\dsh.cmd"`。
-- 安装器先校验随包两个离线 tgz 的 SHA-256，再调用 DSH 官方 CLI 安装 **Vibe Study 2.0.1** 和 **GTIIT Moodle 1.2.0**；不另起服务器。
-- **更新宿主端代码后必须完全退出并重新打开 DSH**；仅 Ctrl+R 只会重载客户端。
-- 不要只复制 `client.js` / `index.js` 到 `node_modules`；请使用完整包安装器或 DSH 官方插件安装命令。
-- 首次使用某会话的 Vibe Study 功能前，输入 `/learn` 进入氛围学习并确认在线。
-
-### macOS
-
-需要 Node.js 18 或更新版本（可用 Homebrew `brew install node` 或从 nodejs.org 安装；Node 只用于运行安装器，插件运行时使用 DSH 自带的 Node）。解压完整 ZIP，在解压目录打开“终端”：
-
-```bash
-node install.mjs --dry-run                         # 预览，不修改任何配置
-node install.mjs --force                           # 安装 / 升级本包内两个组件
-node install.mjs --force --dsh "$HOME/.dsh/bin/dsh" # 若 DSH CLI 不在常见位置或 PATH 中
-```
-
-- 跨平台安装器 `install.mjs` 会先核对 `SHA256SUMS.txt`，再调用 DSH 官方 CLI；不需要 PowerShell。`--profile` 默认 `desktop`，`--dsh` 也可用环境变量 `DSH_CLI` 指定。
-- 不建议用 `sudo` 运行，也不要手工把文件拷到系统目录。安装后**完全退出并重新打开 DSH**（macOS 用 ⌘Q，然后从“应用程序”重新打开）。
-- 如果 macOS 提示隔离或权限问题，请只为可信来源的完整发布包在“系统设置 → 隐私与安全性”中允许打开，或使用 `xattr -d com.apple.quarantine` 仅移除该解压目录的隔离属性；不要全局关闭 Gatekeeper。
-- Review PDF 在 macOS 上自动查找“应用程序”与用户 `~/Applications` 中的 Google Chrome、Microsoft Edge、Chromium、Brave；也可设置 `GTIIT_PDF_BROWSER` 指向浏览器可执行文件。若都未找到，其他功能正常，但不会生成 Review PDF，界面会明确诊断，不调用在线上传转换服务。
-- macOS 的邮件标签会隐藏，这是有意的平台限制，不是 Outlook 登录故障。Apple Mail / Outlook for Mac 的只读采集尚未实现，也不在 v1.2.0 承诺范围内。
-
-## 隐私、权限与已知边界
-
-- **Moodle 凭据**只在本地 DSH 凭据库（若勾选记住）。密码不会写进插件 JSON、日志、对话或交付包；访问令牌只在本机使用。
-- **门户概览快照**保存在本机 `gtiit-settings.json` 的 `portalSnapshot`，是明文但最小化的显示数据：姓名、GPA / 成功率 / 排名 / 学分、当前学期、课程代码与名称、出勤汇总、同步时间。不含令牌、Cookie、密码、学号、证件号、教师或原始响应。可在设置清除。
-- **门户实时连接**仅在你手动点击后读取 DSH 内置浏览器同一会话的只读 access token；令牌只在本机内存，写盘、不跨重启。DSH 内置浏览器 Cookie / Web Storage 本身不跨进程保留，重启后旧快照仍可看，刷新实时数据需重新在内置浏览器登录。不要期望从系统 Edge / Chrome 的登录态读取。
-- **Outlook（仅 Windows）** 仅本机只读；模型分析时正文只会交给 DSH 自身的模型服务，插件不另配 API key 或外部端点。失败回退本地规则不会上传正文。摘要可能保留原文短句，高度敏感邮件请自行决定是否生成简报。macOS 不读取任何邮箱数据，邮件定时任务也不会启动。
-- **Review PDF** 只在 Moodle 允许查看时本地生成，不绕过教师或学校权限。`gtiit-review:` 是插件内部标识，不含远程令牌。
-- **功能边界**：「排课」尚在开发；无 Microsoft To Do 写入授权；不自动操控学校门户、不绕过验证码 / SSO；不保证学校接口、Outlook UI 自动化或 DSH 内部 API 未来不变。**Outlook 摘要和自动邮件任务仅支持 Windows；macOS 兼容的是其余主要学习功能，不等同于 Outlook for Mac 或 Apple Mail 支持。** Windows 安装器继续使用 `install.ps1`；macOS / Linux 使用经校验的 Node 安装器 `install.mjs`。
-- **独立第三方插件**，不隶属 GTIIT、Moodle、Microsoft 或 DeepSeek 官方。官方指标的最终口径以学校正式通知为准；离线测试通过不等同于所有账号和在线服务均已实测。
-
-## 常见问题与排错
-
-- **登录提示缺少请求来源 / 新功能不出现**：客户端更新后还要彻底退出并重启 DSH，让新宿主代码生效。
-- **点「连接门户」跳到系统浏览器或没反应**：插件会先切回当前 DSH 对话，再在右侧内置浏览器打开学生门户；若右侧栏被收起可手动展开。不要在外部浏览器登录后期望插件读取其会话。
-- **新 Homework 没有自动订阅**：确认勾的是章节的「自动订阅本节新增资料组」；若完整退出重启 DSH 后该章节仍未显示「持续生效」，回到订阅页重新开启一次。若你曾单独取消该新 Homework，它会保留为未订阅；重新勾选该组即可清除这次单独取消。
-- **重启后为什么要重新登录门户**：DSH 内置浏览器 Cookie / Web Storage 不跨进程保留；插件不把门户 refresh token 写入磁盘。旧概览仍保存在本地；Moodle 与 Outlook 不依赖门户实时登录。
-- **Moodle 登录失败或只有 Microsoft SSO**：内置账号登录使用学校 Moodle 官方 Mobile App 服务；若管理员关闭该服务或只支持 Microsoft SSO，请用「打开 GTIIT Moodle」走官网登录，插件不绕过验证码或 SSO。
-- **macOS 为什么看不到“邮件”标签或 Outlook 设置**：这是 v1.2.0 的平台能力检测，不是安装损坏。Outlook 只读实现依赖 Windows COM / UI Automation，macOS 上自动隐藏这些入口和定时任务；其他标签照常使用。设置页会显示“macOS 兼容模式”和 PDF 浏览器检测结果。
-- **macOS 不能生成 Review PDF**：打开“设置”查看检测结果，安装 Chrome、Edge、Chromium 或 Brave，或设置 `GTIIT_PDF_BROWSER` 指向浏览器可执行文件。不会把 Review 原题上传到在线转换网站。
-- **Windows 邮件提示本机 Outlook 读取失败**：确认 Outlook 已启动并登录、收件箱有可读正文。先说清错误码与退出码；若是自定义修改 PowerShell 脚本后出现解析错误，请保持含中文的脚本为 UTF-8 **with BOM**，运行 `npm run fix:ps1-encoding` 或重新安装发布包。
-- **DSH 模型分析失败回退本地**：先到设置点「测试当前 DSH 模型」。`DSH_FALLBACK` 会注明超时、截断或证据核对失败等错误码；不合格结果不会保存。没有模型桥接仍可使用本地规则。
-- **邮件只扫描到最近 24 小时**：手动的「立即读取并生成摘要」设计如此；需要过去两天或更长历史，用邮件页的自定义起止时间；每日自动摘要则在设置打开。
-- **Review PDF 不显示**：可能教师尚未允许查看、Quiz 未完成，或本机不能调用 Edge / Chrome 无头打印。可见诊断 `reviewPdfUnavailable`，已有 Review 摘要仍会显示。
-- **下载库少了一项**：只显示真实存在的文件；进入下载库点「修复」，或重新订阅 / 学习页立即同步可补回缺失文件。
-
-## 开发与验证
-
-```powershell
-npm run check
-npm test
-```
-
-- `check` 包含 PowerShell UTF-8 BOM 编码守卫与全部入口 / 模块语法检查。
-- `npm test` 使用 Node 内置 `node:test`，覆盖课程 / 订阅 / 文件分类 / 时区 / 出勤裁切 / 学情 / 错题证据 / 门户会话 / 邮件本地解析与 AI 核验 / 回退 / DSH 模型桥接等离线回归，并在打包前自动确保含中文的 `.ps1` 带 BOM。
-- 真实 Outlook、远程模型、Moodle Review PDF、门户及 DSH 新会话切换依赖本机登录态和服务；离线通过不等于所有在线场景均已实测。Windows 为已实测环境；macOS 的跨平台功能通过模拟平台配置与本地安装器测试，尚未在真实 macOS 桌面或 Apple 芯片设备上实机运行。最终版本仍应在升级后重启 DSH，按「常见问题」逐项核对界面与运行状态。
-
-## 包结构
-
-- `index.js`：DSH Host API、凭据、Moodle 同步与下载、本地门户会话与快照、邮件摘要、错题 / 学习交接。
-- `client.js`：左侧栏入口与 GTIIT 主面板（总览 / 日程 / 学习资料 / 错题复习 / 邮件 / 排课 / 订阅 / 下载库 / 设置）。
-- `lib/moodle.js`、`lib/analytics.js`、`lib/subscriptions.js`、`lib/downloads.js`、`lib/schedule.js`、`lib/learning.js`：Moodle、学情分析、订阅目录、下载记录、日程、学习交接。
-- `lib/review-pdf.js`：Quiz Review 与作业反馈的本地 HTML → PDF 文档。
-- `lib/portal-session.js`、`lib/portal.js`：门户登录态读取、只读 API、规范化白名单、缓存与离线快照。
-- `lib/outlook-local.js`、`lib/mail-digest.js`、`lib/mail-ai.js`、`scripts/read-outlook.ps1`、`scripts/read-outlook-com.ps1`、`scripts/check-powershell-encoding.mjs`：本机 Outlook 只读采集、正文摘录、本地 / DSH 模型摘要与 PowerShell 编码守卫。
-- `lib/preferences.js`、`lib/core.js`、`lib/http.js`、`lib/terms.js`：旧偏好迁移、基础工具与门禁。
-- `INTRODUCTION.md`：v1.2.0 产品介绍与平台范围；`install.mjs` 为 macOS / Windows 通用 Node 安装器，`install.ps1` 为 Windows PowerShell 安装器；`test/` 为离线回归测试（含 macOS 平台能力模拟）；`design/` 为界面原型参考。
-
-## 版本说明
-
-- **v1.2.0（当前）**：新增 macOS 兼容，包括跨平台 Node 安装器、macOS 浏览器发现与 PDF 打印诊断；通过运行时能力检测在 macOS 自动隐藏 Windows 专属的 Outlook 邮件入口和定时任务。Windows 保持完整功能。macOS 核心功能为代码级兼容与模拟测试，尚未在真实 Mac 实测；邮件暂不支持 macOS。
-- v1.1.0：把原「本节全选」升级为持续生效的「自动订阅本节新增资料组」；以后同一课程同一 Moodle 章节新增作业、Review PDF 或其他资料组会自动订阅并下载，保留单个资料的明确取消，旧版整节全选自动迁移。
-- v1.0.0：第一个正式版，功能基线与 v0.9.5 一致；重写产品介绍，统一发布版本号，强调一站式学习工作台的产品定位。
-- v0.9.x 已完成：门户离线快照、按日至周截断的出勤、历史范围邮件摘要与 DSH 模型分析、Review PDF、新对话学习交接、订阅整节选择等；v0.9.5 修复 Outlook 脚本 UTF-8 BOM。更早版本记录可从磁盘历史发布包查看。
-
-许可：MIT（见 `LICENSE`）。完整发布包中的 Vibe Study 及其依赖许可见 `THIRD_PARTY_NOTICES.md`。
+本项目是面向 GTIIT 学生的第三方插件，与学校及各平台官方无隶属关系。成绩、出勤和截止时间以学校系统为准。感谢 [dsh-xmum-moodle](https://github.com/Langlijun666/dsh-xmum-moodle) 提供开源参考。项目采用 [MIT 许可](./LICENSE)。
