@@ -36,7 +36,7 @@
 1. 先启动一次 DeepSeek Harness，等桌面配置初始化后完全退出。
 2. **Windows** 用户双击 `Install-DSH.cmd`。**macOS** 用户安装 Node.js 18 或更高版本，在解压目录打开终端，运行 `node install.mjs --force`。
 3. 重开 DSH，在插件中心确认 GTIIT 已启用，点击侧栏的 **GTIIT**。用学校邮箱和 Moodle 密码登录。若账号仅支持 Office 365 单点登录，DSH 的密码登录将不可用。Windows 用户可使用 Codex 版。
-4. 需要查看 GPA 和出勤时，点击 **连接门户**，在 DSH 右侧浏览器登录。回到总览，点 **读取最新门户数据**。
+4. 需要查看 GPA 和出勤时，点击 **连接门户**，在 GTIIT 面板右侧的内置浏览器登录。完成后直接在同一页面点 **读取最新门户数据**。Moodle 登录、课程链接和 DDL 链接也会在面板右侧打开，不再切换到外部页面。
 
 **已有 Vibe Study？** 默认安装会同时更新 GTIIT 和随包的 Vibe Study。若要保留现有版本，请按解压目录中的 README 单独安装 GTIIT。首次使用 Vibe Study 前，先在 DSH 中运行 `/learn`。
 

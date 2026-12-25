@@ -65,6 +65,11 @@ window.__ModuleLoader__.load({
       '.dsh-gtiit-event:hover .dsh-gtiit-event-ignore,.dsh-gtiit-event:hover .dsh-gtiit-event-del{opacity:1}',
       '.dsh-gtiit-input{height:32px;padding:0 11px;border-radius:9px;font-size:12.5px;transition:border-color .14s ease,background .14s ease}',
       '.dsh-gtiit-login{padding-top:7vh}',
+      '.gtiit-inline-browser{display:flex;flex:0 1 48%;min-width:320px;min-height:0;flex-direction:column;border-left:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}',
+      '.gtiit-inline-browser-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:12px}',
+      '.gtiit-inline-browser-address{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}',
+      '.gtiit-inline-browser-host{display:flex;flex:1;min-height:0}',
+      '@container (max-width:760px){.gtiit-inline-browser{flex-basis:45%;min-width:280px}}',
       '.dsh-gtiit-card{padding:24px;border-radius:14px;gap:14px;max-width:370px}',
       '.dsh-gtiit-card-title{font-size:15px;font-weight:650}',
       '.dsh-gtiit-setting{padding:16px;border-radius:12px;gap:11px}',
@@ -1293,6 +1298,72 @@ window.__ModuleLoader__.load({
         h('div', { ref: host, style: { display: 'flex', flex: 1, minHeight: 0 } }));
     }
 
+    function InlineBrowserPane({ url, title, close }) {
+      const host = React.useRef(null);
+      const [address, setAddress] = React.useState('正在打开…');
+      React.useEffect(() => {
+        const desktop = globalThis.dshDesktop;
+        const bridge = desktop?.protocolVersion === 1 && desktop.browser;
+        let disposed = false;
+        let lease = null;
+        let view = null;
+        let unsubscribe = null;
+        const fail = (message) => {
+          if (!disposed) setAddress(message);
+        };
+        const release = () => {
+          unsubscribe?.();
+          unsubscribe = null;
+          view?.remove();
+          if (lease) Promise.resolve(bridge.release(lease)).catch(() => {});
+          lease = null;
+          view = null;
+        };
+        const navigate = (target) => {
+          if (disposed || !view) return;
+          try {
+            const parsed = new URL(String(target));
+            if (parsed.protocol !== 'https:') throw new Error('仅允许打开 HTTPS 页面');
+            view.loadURL(parsed.href).catch(() => fail('页面加载失败，请重试'));
+          } catch {
+            fail('页面地址无效');
+          }
+        };
+        async function mount() {
+          if (!bridge) throw new Error('当前环境没有可用的 DSH 内置浏览器');
+          const guest = await bridge.acquire(browserWorkspaceKey());
+          lease = guest.lease;
+          if (disposed) { release(); return; }
+          view = document.createElement('webview');
+          view.setAttribute('name', lease);
+          view.setAttribute('partition', guest.partition);
+          view.setAttribute('allowpopups', '');
+          view.setAttribute('src', 'about:blank#' + lease);
+          view.style.cssText = 'display:flex;flex:1;min-width:0;min-height:0;width:100%;height:100%';
+          unsubscribe = bridge.onOpenRequested(lease, navigate);
+          view.addEventListener('dom-ready', () => navigate(url), { once: true });
+          view.addEventListener('did-navigate', (event) => {
+            if (!disposed && event.url.startsWith('https://')) setAddress(new URL(event.url).origin);
+          });
+          view.addEventListener('did-fail-load', (event) => {
+            if (event.isMainFrame && event.errorCode !== -3) fail('页面加载失败，请重试');
+          });
+          host.current?.appendChild(view);
+        }
+        mount().catch((failure) => {
+          release();
+          fail(failure?.message || '内置浏览器不可用');
+        });
+        return () => { disposed = true; release(); };
+      }, [url]);
+      return h('aside', { className: 'gtiit-inline-browser' },
+        h('div', { className: 'gtiit-inline-browser-head' },
+          h('strong', null, title || '内置浏览器'),
+          h('span', { className: 'gtiit-inline-browser-address', title: address }, address),
+          h('button', { type: 'button', className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', onClick: close }, '关闭')),
+        h('div', { ref: host, className: 'gtiit-inline-browser-host' }));
+    }
+
     function deadlineTitle(event, fallback) {
       const title = cleanText(event.name || '') || fallback;
       return (String(event.id).startsWith('ww:') || event.webwork === true || /webwork/i.test(title)) &&
@@ -1312,6 +1383,7 @@ window.__ModuleLoader__.load({
       const [runtime, setRuntime] = React.useState({ platform: '', isMac: false, mailSupported: true, pdfExportSupported: true, pdfBrowser: '' });
       const [courses, setCourses] = React.useState([]);
       const [form, setForm] = React.useState({ username: '', password: '', remember: true });
+      const [inlineBrowser, setInlineBrowser] = React.useState(null);
       const [busy, setBusy] = React.useState(false);
       const [error, setError] = React.useState('');
       const [tab, setTab] = React.useState('overview');
@@ -1334,6 +1406,15 @@ window.__ModuleLoader__.load({
       const [ignoredEvents, setIgnoredEvents] = React.useState([]);
       const owner = Number(profile && profile.userid) || 0;
       const [wwRevision, setWwRevision] = React.useState(0);
+      const openInlineBrowser = React.useCallback((url, title) => {
+        if (!/^https:\/\//i.test(String(url || ''))) return;
+        setInlineBrowser({ url: String(url), title: title || '内置浏览器' });
+      }, []);
+      React.useEffect(() => {
+        if (phase === 'login' && !inlineBrowser) {
+          openInlineBrowser('https://moodle.gtiit.edu.cn/moodle/login/index.php', 'Moodle 登录');
+        }
+      }, [phase, inlineBrowser, openInlineBrowser]);
       React.useEffect(() => {
         if (phase === 'login') resetWebwork(0);
         else if (owner && ww.owner !== owner) resetWebwork(owner);
@@ -1593,16 +1674,12 @@ window.__ModuleLoader__.load({
 
       const openPortalForLogin = async () => {
         setPortalOpenNotice('');
-        if (typeof openDshPortalBrowser !== 'function') {
+        if (!globalThis.dshDesktop?.browser) {
           setPortalOpenNotice('当前没有可用的 DSH 内置浏览器入口。请确认使用 DSH 桌面端且右侧浏览器已启用，再重试。');
           return;
         }
-        try {
-          await openDshPortalBrowser();
-          setPortalOpenNotice('已在右侧 DSH 内置浏览器打开学生门户。请在该页面登录，回到这里点击“读取最新门户数据”。');
-        } catch (failure) {
-          setPortalOpenNotice('无法打开 DSH 内置浏览器：' + ((failure && failure.message) || '请稍后重试。'));
-        }
+        openInlineBrowser('https://students.gtiit.edu.cn/', '学生门户登录');
+        setPortalOpenNotice('已在插件右侧打开学生门户。请在右侧登录，完成后点击“读取最新门户数据”。');
       };
 
       // Every transient notice closes itself after 30 seconds. Durable state
@@ -2040,13 +2117,12 @@ window.__ModuleLoader__.load({
         const resolved = /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
         const classes = 'dsh-gtiit-jumplink' + (className ? ' ' + className : '');
         if (resolved === '') return h('span', { key: key, className: className || undefined }, label);
-        return h('a', {
+        return h('button', {
           key: key,
+          type: 'button',
           className: classes,
-          href: resolved,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          title: '打开 Moodle 原网页',
+          onClick: () => openInlineBrowser(resolved, 'Moodle 页面'),
+          title: '在右侧内置浏览器打开 Moodle 页面',
         }, label);
       };
 
@@ -3447,7 +3523,7 @@ window.__ModuleLoader__.load({
             dashboardHead,
             h('div', { className: 'dsh-gtiit-dash-connect' },
               h('div', { className: 'dsh-gtiit-dash-connect-title' }, '连接 GTIIT 学生门户'),
-              h('p', null, '点击右上角或下方的「连接门户」，插件会切回当前对话并在右侧 DSH 内置浏览器打开学生门户。请在该内置页面完成登录；回到 GTIIT「总览」后，再点「读取最新门户数据」。'),
+              h('p', null, '点击右上角或下方的「连接门户」，学生门户会显示在 GTIIT 面板右侧。请在右侧内置浏览器完成登录，再点「读取最新门户数据」。'),
               h('p', null, '插件只从已登录的学生门户页面读取只读接口登录态，再调用学校门户官方的 profile、enrollments 与 attendance 只读接口，汇总 Overall GPA、Success Rate、累计学分、同届排名和出勤记录。'),
               h('p', null, '插件不读取你的微软密码或验证码，不读取或导出浏览器 Cookie，不保存登录令牌到磁盘或日志。登录令牌只在本机插件内存中使用；DSH 内置浏览器的 Cookie 也不会跨应用重启保留，重开后需要重新登录学生门户。'),
               portalOpenNotice ? h('div', { className: 'dsh-gtiit-dash-card-note', role: 'status' }, portalOpenNotice) : null,
@@ -3476,7 +3552,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dsh-gtiit-dash-offline-title' }, '当前显示上次同步的数据，可能不是最新。'),
               h('div', { className: 'dsh-gtiit-dash-card-note' },
                 (fetchedFullLabel ? '上次成功同步：' + fetchedFullLabel + '。' : '')
-                + '门户目前未连接。点击右上角「连接门户」在 DSH 内置浏览器重新登录，再读取最新门户数据。'),
+                + '门户目前未连接。点击右上角「连接门户」在 GTIIT 面板右侧重新登录，再读取最新门户数据。'),
               portalOpenNotice ? h('div', { className: 'dsh-gtiit-dash-card-note', role: 'status' }, portalOpenNotice) : null,
               portalError ? h('div', { className: 'dsh-gtiit-dash-error' }, portalError) : null,
               h('div', { className: 'dsh-gtiit-dash-actions', style: { marginTop: '8px' } },
@@ -3609,11 +3685,10 @@ window.__ModuleLoader__.load({
               return h('div', { className: 'dsh-gtiit-dash-row', key: 'dash-ddl-' + String(event.id) },
                 h('div', { className: 'dsh-gtiit-dash-row-main' },
                   event.url
-                    ? h('a', {
+                    ? h('button', {
+                        type: 'button',
                         className: 'dsh-gtiit-dash-row-name dsh-gtiit-dash-linkbtn',
-                        href: event.url,
-                        target: '_blank',
-                        rel: 'noopener noreferrer',
+                        onClick: () => openInlineBrowser(event.url, 'Moodle 页面'),
                       }, eventTitle)
                     : h('span', { className: 'dsh-gtiit-dash-row-name' }, eventTitle),
                   h('div', { className: 'dsh-gtiit-dash-row-meta' },
@@ -4783,23 +4858,21 @@ window.__ModuleLoader__.load({
           h('form', { className: 'dsh-gtiit-card', onSubmit: submit },
             h('div', { className: 'dsh-gtiit-card-title' }, '登录 GTIIT Moodle'),
             h('div', { className: 'dsh-gtiit-login-links' },
-              h('a', {
-                className: 'dsh-gtiit-link',
-                href: 'https://moodle.gtiit.edu.cn/moodle/login/index.php',
-                target: '_blank',
-                rel: 'noopener noreferrer',
-              }, '打开 GTIIT Moodle'),
-              h('a', {
-                className: 'dsh-gtiit-link',
-                href: 'https://moodle.gtiit.edu.cn/moodle/login/forgot_password.php',
-                target: '_blank',
-                rel: 'noopener noreferrer',
+              h('button', {
+                type: 'button',
+                className: 'dsh-gtiit-linkbtn',
+                onClick: () => openInlineBrowser('https://moodle.gtiit.edu.cn/moodle/login/index.php', 'Moodle 登录'),
+              }, '在右侧内置浏览器登录'),
+              h('button', {
+                type: 'button',
+                className: 'dsh-gtiit-linkbtn',
+                onClick: () => openInlineBrowser('https://moodle.gtiit.edu.cn/moodle/login/forgot_password.php', 'Moodle 找回密码'),
               }, '忘记密码'),
             ),
             h('div', { className: 'dsh-gtiit-hint' },
-              '使用 GTIIT Moodle 账号（学校邮箱）和密码。插件只通过学校 Moodle 官方的 Mobile App 服务换取访问令牌，不会把账号或密码发送到其他网站。'),
+              '可以直接在左侧填写账号密码，也可以在右侧内置浏览器完成 Office 365 / MFA 登录。'),
             h('div', { className: 'dsh-gtiit-hint' },
-              '如果学校只开放 Microsoft / Office 365 单点登录，或管理员未启用 Mobile App 服务，这里的密码登录不会成功；请点上方“打开 GTIIT Moodle”使用官网。插件不会绕过验证码或 SSO。'),
+              '如果学校只开放 Microsoft / Office 365 单点登录，或管理员未启用 Mobile App 服务，请使用右侧内置浏览器登录。插件不会绕过验证码或 SSO。'),
             h('label', { className: 'dsh-gtiit-field' },
               h('span', null, '邮箱 / 账号'),
               h('input', {
@@ -5072,6 +5145,13 @@ window.__ModuleLoader__.load({
         : null;
 
       const split = phase === 'ready' && owner && tab === 'schedule' && owner === ww.owner && ww.task;
+      const rightBrowser = inlineBrowser
+        ? h(InlineBrowserPane, { url: inlineBrowser.url, title: inlineBrowser.title, close: () => setInlineBrowser(null) })
+        : split ? h(BrowserPane, {
+            task: split,
+            close: cancelWebwork,
+            reopen: () => openWebwork(split.entry, owner),
+          }) : null;
       return h('div', { style: { height: '100%', width: '100%', minWidth: 0, minHeight: 0, containerType: 'inline-size' } },
         h('div', { className: 'gtiit-ww-layout' },
         h('style', null, '.gtiit-ww-layout{display:flex;height:100%;width:100%;min-width:0;min-height:0}.gtiit-ww-layout>.dsh-gtiit{flex:1;min-width:0}.gtiit-ww-pane{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}.gtiit-ww-layout:has(aside.gtiit-ww-pane) .dsh-gtiit-tabs{flex-wrap:nowrap;max-width:calc(100% - 24px);margin:6px 12px;overflow:auto;white-space:nowrap;flex-shrink:0}.gtiit-ww-layout .dsh-gtiit-sched-actions{flex-wrap:wrap}@container (max-width:760px){.gtiit-ww-layout{flex-direction:column}.gtiit-ww-layout:has(.gtiit-ww-pane)>.dsh-gtiit{min-width:0}.gtiit-ww-layout>.gtiit-ww-pane{border-top:1px solid var(--dsw-alias-border-l1)}}'),
@@ -5084,11 +5164,7 @@ window.__ModuleLoader__.load({
         downloadBar,
         h('div', { className: 'dsh-gtiit-body' }, body),
         selectionBar),
-        split ? h(BrowserPane, {
-          task: split,
-          close: cancelWebwork,
-          reopen: () => openWebwork(split.entry, owner),
-        }) : null),
+         rightBrowser),
       );
     }
 
@@ -5191,13 +5267,11 @@ window.__ModuleLoader__.load({
             if (openDshPortalBrowser === opener) openDshPortalBrowser = null;
           });
         });
- feat/lecture-pdf-export
         ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
           name: 'conversation.chat.turnTail', id: 'gtiit-lecture-pdf', order: 90,
         }, LectureTurnExport));
 
-        ctx.effect(() => () => resetWebwork(0));
- main
+        if (typeof ctx.effect === 'function') ctx.effect(() => () => resetWebwork(0));
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: 'gtiit',

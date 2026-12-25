@@ -519,7 +519,7 @@ test('split browser mounts and releases the DSH guest without switching conversa
   }
   const h = (type, props, ...children) => ({ type, props, children })
   const api = new Function('globalThis','React','h','document','getDshSessionId','cancelWebwork','cleanText','REMINDER_KINDS',
-    code + ';return {BrowserPane,deadlineTitle}')({dshDesktop:{protocolVersion:1,browser:bridge}},React,h,
+    code + ';return {BrowserPane,InlineBrowserPane,deadlineTitle}')({dshDesktop:{protocolVersion:1,browser:bridge}},React,h,
       {createElement: () => view}, () => 'test', () => {}, String, new Set(['assignment']))
   for (const id of [42, 43]) {
     const task = {url: 'https://moodle.gtiit.edu.cn/moodle/mod/lti/view.php?id=' + id, scan: () => scanned++}
@@ -534,6 +534,12 @@ test('split browser mounts and releases the DSH guest without switching conversa
   }
   assert.equal(scanned, 2)
   assert.equal(released.length, 2)
+  api.InlineBrowserPane({ url: 'https://students.gtiit.edu.cn/', title: '学生门户登录', close() {} })
+  await Promise.resolve()
+  callbacks['dom-ready']()
+  assert.equal(loaded.at(-1), 'https://students.gtiit.edu.cn/')
+  disposed()
+  assert.equal(released.length, 3)
   const event = {id:'ww:1',kind:'assignment',name:'Ch8 W2026'}
   assert.equal(api.deadlineTitle(event).props.style.background, '#ffef62')
   assert.equal(api.deadlineTitle({...event,id:2}), 'Ch8 W2026')

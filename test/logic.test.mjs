@@ -769,8 +769,11 @@ test('overview is the first ready tab and shows only portal, attendance and DDL 
   }
   assert.doesNotMatch(render, /我的课程与门户学分|门户已匹配|renderCourseMatches/)
   assert.match(render, /onClick: openPortalForLogin/)
+  assert.match(source, /function InlineBrowserPane\(\{ url, title, close \}\)/)
+  assert.match(source, /const rightBrowser = inlineBrowser/)
+  assert.match(source, /openInlineBrowser\('https:\/\/moodle\.gtiit\.edu\.cn\/moodle\/login\/index\.php', 'Moodle 登录'\)/)
   assert.match(render, /showingStale && fetchedFullLabel.*上次同步/)
-  assert.ok(render.includes("'门户目前未连接。点击右上角「连接门户」在 DSH 内置浏览器重新登录，再读取最新门户数据。'") || render.includes("'门户目前未连接。点击右上角「连接门户」在 DSH 内置浏览器重新登录"))
+  assert.ok(render.includes("'门户目前未连接。点击右上角「连接门户」在 GTIIT 面板右侧重新登录，再读取最新门户数据。'") || render.includes("'门户目前未连接。点击右上角「连接门户」在 GTIIT 面板右侧重新登录"))
   assert.doesNotMatch(render, /href: 'https:\/\/students\.gtiit\.edu\.cn\/'|window\.open\(/)
   assert.match(render, /onClick: importPortalSession/)
   assert.ok(!render.includes('importPortalSession(true)'))
