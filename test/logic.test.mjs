@@ -769,6 +769,10 @@ test('overview is the first ready tab and shows only portal, attendance and DDL 
   }
   assert.doesNotMatch(render, /我的课程与门户学分|门户已匹配|renderCourseMatches/)
   assert.match(render, /onClick: openPortalForLogin/)
+  const connectStart = render.indexOf("!connected ? h('button'")
+  const connectEnd = render.indexOf("}, '连接门户')", connectStart)
+  const connectButton = render.slice(connectStart, connectEnd)
+  assert.doesNotMatch(connectButton, /disabled: portalBusy/)
   assert.match(source, /function InlineBrowserPane\(\{ url, title, close \}\)/)
   assert.match(source, /const rightBrowser = inlineBrowser/)
   assert.match(source, /openInlineBrowser\('https:\/\/moodle\.gtiit\.edu\.cn\/moodle\/login\/index\.php', 'Moodle 登录'\)/)

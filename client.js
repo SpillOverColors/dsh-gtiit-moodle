@@ -3512,7 +3512,6 @@ window.__ModuleLoader__.load({
             !connected ? h('button', {
               className: 'dsh-gtiit-btn dsh-gtiit-btn-sm dsh-gtiit-btn-primary',
               type: 'button',
-              disabled: portalBusy,
               onClick: openPortalForLogin,
             }, '连接门户') : null,
           ),
