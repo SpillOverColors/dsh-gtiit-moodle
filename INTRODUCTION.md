@@ -2,11 +2,11 @@
 
 ## 把分散的学习信息，收进一个真正懂你的学习工作台
 
-**GTIIT Moodle · v1.2.0 正式版 · Windows 完整功能 + macOS 兼容**
+**GTIIT Moodle · v1.3.1 正式版 · Windows 完整功能 + macOS 兼容**
 
 > 成绩与出勤、课程资料、作业截止、错题反馈、Outlook 邮件、AI 学习助教——它们不再散落在五六个网站和窗口里。安装 GTIIT Moodle，在 DeepSeek Harness 左侧打开 **GTIIT**，用一个界面看清学业，用一次点击进入学习。
 
-> **平台说明：** Windows 提供全部功能。macOS 支持门户总览、Moodle 课程与文件、订阅下载、DDL、学情分析、错题复习和 Vibe Study / DSH 学习交接；Outlook 邮件摘要依赖 Windows UI Automation / COM，macOS 会自动隐藏邮件入口及定时任务。macOS 版尚未在真实 Mac 上实机测试，详见 [README](./README.md)。
+> **平台说明：** Windows 提供全部功能。macOS 支持门户总览、Moodle 课程与文件、订阅下载、DDL、学情分析、错题复习和 Vibe Study / DSH 学习交接；Outlook 邮件摘要依赖 Windows UI Automation / COM，macOS 会自动隐藏邮件入口及定时任务，详见 [README](./README.md)。
 
 它不只是一个「批量下载课件」的 Moodle 小工具。GTIIT Moodle 把 **学情总览、DDL 管理、本地课程资料库、基于真实证据的错题复习、智能邮件简报和 AI 学习交接** 连成一条完整的学习链路，而且从一开始就为 **本地优先、只读访问、隐私可信** 而设计。
 

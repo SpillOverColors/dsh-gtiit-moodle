@@ -949,9 +949,9 @@ test('v0.9.4 puts subscription overview below attendance/DDL and exposes durable
   assert.match(dashboard, /className: 'dsh-gtiit-dash-grid-2' \}, attendanceCard, deadlineCard\),\s+subscriptionSummaryCard/)
 })
 
-test('v1.2.0 release metadata, durable subscription and macOS docs are complete', () => {
+test('v1.3.1 release metadata, durable subscription and macOS docs are complete', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(manifest.version, '1.2.0')
+  assert.equal(manifest.version, '1.3.1')
   assert.ok(manifest.files.includes('INTRODUCTION.md'))
   assert.ok(manifest.files.includes('install.mjs'))
   assert.match(manifest.description, /macOS-compatible/i)

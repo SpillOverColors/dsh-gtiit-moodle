@@ -27,7 +27,7 @@ addEventListener('message',e=>{
  if(m.method==='ui/notifications/host-context-changed')host={...host,...m.params}
  if(pending.has(m.id)){pending.get(m.id)(m);pending.delete(m.id)}
 })
-const ready=call('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'GTIIT',version:'1.2.13'},appCapabilities:{}},12000).then(r=>{
+const ready=call('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'GTIIT',version:'1.3.1'},appCapabilities:{}},12000).then(r=>{
  host=r?.hostContext
  hostCapabilities=r?.hostCapabilities&&typeof r.hostCapabilities==='object'?r.hostCapabilities:{}
  parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'},'*')

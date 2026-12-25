@@ -1,6 +1,6 @@
 # GTIIT Moodle
 
-在 **DeepSeek Harness（DSH）** 或 **Codex** 里查看广东以色列理工学院的课程、作业截止时间和出勤记录。
+在 **DeepSeek Harness（DSH）** 或 **Codex** 里查看广东以色列理工学院的课程、作业截止时间和出勤记录。两个版本随同一个 Release 提供。
 
 <table>
   <tr>
@@ -9,19 +9,19 @@
   </tr>
   <tr>
     <td align="center">Windows · macOS</td>
-    <td align="center">Windows</td>
+    <td align="center">Windows · macOS</td>
   </tr>
   <tr>
     <td align="center" valign="top">
       <!-- download:dsh -->
-      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.0/dsh-gtiit-moodle-1.3.0.zip"><img src="./.github/downloads/dsh.svg" width="174" alt="下载 DSH 版 ZIP"></a><br>
-      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.0">v1.3.0</a> · <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.0/dsh-gtiit-moodle-1.3.0.zip.sha256.txt">SHA-256</a>
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.1/dsh-gtiit-moodle-1.3.1.zip"><img src="./.github/downloads/dsh.svg" width="174" alt="下载 DSH 版 ZIP"></a><br>
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.1">v1.3.1</a> · <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.1/dsh-gtiit-moodle-1.3.1.zip.sha256.txt">SHA-256</a>
       <!-- /download:dsh -->
     </td>
     <td align="center" valign="top">
       <!-- download:codex -->
-      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/codex-v1.2.13/gtiit-codex-1.2.13.zip"><img src="./.github/downloads/codex.svg" width="174" alt="下载 Codex 版 ZIP"></a><br>
-      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/codex-v1.2.13">v1.2.13</a> · <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/codex-v1.2.13/gtiit-codex-1.2.13.zip.sha256.txt">SHA-256</a>
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.1/gtiit-codex-1.3.1.zip"><img src="./.github/downloads/codex.svg" width="174" alt="下载 Codex 版 ZIP"></a><br>
+      <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.1">v1.3.1</a> · <a href="https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.3.1/gtiit-codex-1.3.1.zip.sha256.txt">SHA-256</a>
       <!-- /download:codex -->
     </td>
   </tr>
@@ -49,9 +49,9 @@
 
 [Codex 手动安装与登录说明](./codex-embedded/README.md) · [DSH 功能介绍](./INTRODUCTION.md)
 
-## 1.2.13 Codex 版支持范围
+## 1.3.1 Codex 版支持范围
 
-Codex 版是独立的 Windows Codex 插件，版本号与 DSH 版本线分开维护。当前已支持：
+Codex 版是独立的 Windows / macOS Codex 插件，与 DSH 版共用本次 `1.3.1` 发布版本号。当前已支持：
 
 - Codex 插件面板启动，以及 Moodle 课程、课程资料、下载库、订阅和自动下载。
 - Moodle 日程、DDL 筛选、忽略 / 恢复、`.ics` 导出和学情分析。
@@ -63,9 +63,9 @@ Codex 版是独立的 Windows Codex 插件，版本号与 DSH 版本线分开维
 
 ## 两个版本的差异
 
-| 功能 | DSH 1.3.0 | Codex 1.2.13 |
+| 功能 | DSH 1.3.1 | Codex 1.3.1 |
 | --- | --- | --- |
-| 运行平台 | DeepSeek Harness，Windows / macOS | Codex，Windows |
+| 运行平台 | DeepSeek Harness，Windows / macOS | Codex，Windows / macOS |
 | Moodle 登录 | DSH 登录流程 | 默认 Edge / Chrome 专用窗口 |
 | WeBWorK | 从对应 Moodle 课程入口自动核对 | 同一专用窗口自动读取，也可手动刷新 |
 | Student | DSH 门户流程 | 外部 Edge / Chrome，DPAPI 本地缓存 |
@@ -74,9 +74,9 @@ Codex 版是独立的 Windows Codex 插件，版本号与 DSH 版本线分开维
 | 安装方式 | DSH 安装器 / DSH CLI | Codex 本地插件市场 |
 | Vibe Study | 完整发布包可随包安装 | 不包含 DSH 的独立 Vibe Study 安装包 |
 
-Codex 1.2.13 不支持 macOS，不使用 DSH 内置浏览器、DSH 插件安装器或 DSH 插件中心。两个版本都不会代交 WeBWorK 作业、写入真实日历或绕过学校登录、验证码和权限检查。
+Codex 1.3.1 支持 Windows 和 macOS，不使用 DSH 内置浏览器、DSH 插件安装器或 DSH 插件中心。两个版本都不会代交 WeBWorK 作业、写入真实日历或绕过学校登录、验证码和权限检查。
 
-DSH 1.3.0 相比原作者的 DSH 1.2.0，主要新增 **WeBWorK 截止时间核对、课程号精确匹配、部分读取和登录失败保护，以及已完成 GTIIT 讲义回复导出本地 PDF**。原有的 GPA、出勤、课程资料、订阅、DDL、错题复习、Outlook 摘要和 AI 学习功能继续保留。
+DSH 1.3.1 延续 DSH 1.3.0，主要新增 **WeBWorK 截止时间核对、课程号精确匹配、部分读取和登录失败保护，以及已完成 GTIIT 讲义回复导出本地 PDF**。原有的 GPA、出勤、课程资料、订阅、DDL、错题复习、Outlook 摘要和 AI 学习功能继续保留。
 
 ## 日常使用
 
@@ -115,6 +115,7 @@ DSH 1.3.0 相比原作者的 DSH 1.2.0，主要新增 **WeBWorK 截止时间核�
 
 ## 版本与源码
 
-DSH 从 [v1.2.0](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.2.0) 起支持 macOS，[v1.3.0](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.0) 新增 WeBWorK 核对和讲义 PDF 导出。DSH 源码位于仓库根目录，Codex 源码位于 [codex-embedded](./codex-embedded/)。两个版本各自打包，下载入口按各自的稳定版更新。
+DSH 从 [v1.2.0](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.2.0) 起支持 macOS，[v1.3.1](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.3.1) 统一提供 DSH 和 Codex 安装包。DSH 源码位于仓库根目录，Codex 源码位于 [codex-embedded](./codex-embedded/)。
 
 本项目是面向 GTIIT 学生的第三方插件，与学校及各平台官方无隶属关系。成绩、出勤和截止时间以学校系统为准。感谢 [dsh-xmum-moodle](https://github.com/Langlijun666/dsh-xmum-moodle) 提供开源参考。项目采用 [MIT 许可](./LICENSE)。
+

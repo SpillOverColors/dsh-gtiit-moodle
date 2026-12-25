@@ -7,7 +7,7 @@ from pathlib import Path
 BASE = "https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases"
 PACKAGES = {
     "dsh": ("v", "dsh-gtiit-moodle", "DSH"),
-    "codex": ("codex-v", "gtiit-codex", "Codex"),
+    "codex": ("v", "gtiit-codex", "Codex"),
 }
 
 

@@ -4,8 +4,8 @@ import {html} from './host/embed.mjs'
 import {workspace} from './host/backend.mjs'
 import {createSessionStore} from './host/session-store.mjs'
 import {ensureProtocolHandler} from './host/win-protocol.mjs'
-const UI_URI='ui://gtiit-studio/workspace-v1213-webwork.html'
-const VERSION='1.2.13'
+const UI_URI='ui://gtiit-studio/workspace-v1215-webwork.html'
+const VERSION='1.3.1'
 const tabs=['overview','schedule','study','mail','subscriptions','downloads','settings']
 const schema=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false})
 const str={type:'string'}
